@@ -98,7 +98,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c1e92139.js";
+            window.path_to_searchindex_js = "searchindex-27cc1cdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-670503bf.js"></script>
@@ -540,7 +540,7 @@ Did our date match? true
 <li><code>Cargo.toml</code> is about describing your dependencies in a broad sense, and is written by you.</li>
 <li><code>Cargo.lock</code> contains exact information about your dependencies. It is maintained by Cargo and should not be manually edited.</li>
 </ul>
-<p>When in doubt, check <code>Cargo.lock</code> into the version control system (e.g. Git). For a better understanding of why and what the alternatives might be, see <a href="#why-have-cargolock-in-version-control">“Why have Cargo.lock in version control?” in the FAQ</a>. We recommend pairing this with <a href="#verifying-latest-dependencies">Verifying Latest Dependencies</a></p>
+<p>When in doubt, check <code>Cargo.lock</code> into the version control system (e.g. Git). For a better understanding of why and what the alternatives might be, see <a href="#why-have-cargolock-in-version-control">“Why have Cargo.lock in version control?” in the FAQ</a>. We recommend pairing this with <a href="#verifying-latest-dependencies">Verifying Latest Dependencies</a>.</p>
 <p>Let’s dig in a little bit more.</p>
 <p><code>Cargo.toml</code> is a <a href="#manifest" title="&quot;manifest&quot; (glossary entry)"><strong>manifest</strong></a> file in which you can specify a bunch of different metadata about your package. For example, you can say that you depend on another package:</p>
 <pre><code class="language-toml">[package]
@@ -1033,26 +1033,27 @@ $ cargo owner --remove github:rust-lang:owners
 </ul>
 <h3 id="reduce-amount-of-generated-debug-information"><a class="header" href="#reduce-amount-of-generated-debug-information">Reduce amount of generated debug information</a></h3>
 <p>Recommendation: Add to your <code>Cargo.toml</code> or <code>.cargo/config.toml</code>:</p>
-<pre><code class="language-toml">[profile.dev.package."*"]
+<pre><code class="language-toml">[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
 debug = false
 </code></pre>
 <p>This will:</p>
 <ul>
 <li>Change the <a href="#dev"><code>dev</code> profile</a> (default for development commands) to:
 <ul>
-<li>Avoid generating any <a href="#debug">debug information</a> for dependencies</li>
+<li>Limit <a href="#debug">debug information</a> for workspace members to what is needed for useful panic backtraces</li>
+<li>Avoid generating any debug information for dependencies</li>
 </ul>
 </li>
-<li>Provide an opt-in for when debugging via <a href="#custom-profiles"><code>--profile debugging</code></a></li>
 </ul>
-<blockquote>
-<p><strong>Note:</strong>  The <code>dev</code> profile defaults to what is needed for useful panic backtraces</p>
-</blockquote>
 <p>Trade-offs:</p>
 <ul>
 <li>✅ Faster code generation (<code>cargo build</code>)</li>
 <li>✅ Faster link times</li>
 <li>✅ Smaller disk usage of the <code>target</code> directory</li>
+<li>❌ Requires a full rebuild with <a href="#debug-profile"><code>--profile debug</code></a> to have a high-quality debugger experience</li>
 </ul>
 <h3 id="use-an-alternative-codegen-backend"><a class="header" href="#use-an-alternative-codegen-backend">Use an alternative codegen backend</a></h3>
 <p>Recommendation:</p>
@@ -1221,7 +1222,7 @@ feature-unification = "workspace"
 <ul>
 <li><a href="#the-name-field"><code>name</code></a> — 包的名称。</li>
 <li><a href="#the-version-field"><code>version</code></a> — 包的版本。</li>
-<li><a href="#the-authors-field"><code>authors</code></a> — 包的作者。</li>
+<li><a href="#the-authors-field"><code>authors</code></a> — The authors of the package (deprecated).</li>
 <li><a href="#the-edition-field"><code>edition</code></a> — Rust 版次。</li>
 <li><a href="#rust-version"><code>rust-version</code></a> — 最低支持的 Rust 版本。</li>
 <li><a href="#the-description-field"><code>description</code></a> — 包的描述。</li>
@@ -1942,7 +1943,7 @@ default-members = ["path/to/member2", "path/to/member3/foo"]
 <tr><th></th><th></th></tr>
 </thead>
 <tbody>
-<tr><td><code>authors</code></td><td><code>categories</code></td></tr>
+<tr><td><code>authors</code> (deprecated)</td><td><code>categories</code></td></tr>
 <tr><td><code>description</code></td><td><code>documentation</code></td></tr>
 <tr><td><code>edition</code></td><td><code>exclude</code></td></tr>
 <tr><td><code>homepage</code></td><td><code>include</code></td></tr>
@@ -1964,7 +1965,6 @@ members = ["bar"]
 
 [workspace.package]
 version = "1.2.3"
-authors = ["Nice Folks"]
 description = "A short description of my package"
 documentation = "https://example.com/bar"
 </code></pre>
@@ -1972,7 +1972,6 @@ documentation = "https://example.com/bar"
 [package]
 name = "bar"
 version.workspace = true
-authors.workspace = true
 description.workspace = true
 documentation.workspace = true
 </code></pre>
@@ -3405,7 +3404,7 @@ strip = "debuginfo"
 <p>The default settings for the <code>dev</code> profile are:</p>
 <pre><code class="language-toml">[profile.dev]
 opt-level = 0
-debug = "line-tables-only"
+debug = true
 split-debuginfo = '...'  # Platform-specific.
 strip = "none"
 debug-assertions = true
@@ -3417,7 +3416,7 @@ codegen-units = 256
 rpath = false
 trim-paths = "none"
 </code></pre>
-<h3 id="debug-1"><a class="header" href="#debug-1">debug</a></h3>
+<h3 id="debug-profile"><a class="header" href="#debug-profile">debug</a></h3>
 <p>The <code>debug</code> profile is used for creating binaries to run with a debugger. It is used with <code>cargo build --profile debug</code> and <code>cargo install --debug</code>.</p>
 <p>The default settings for the <code>debug</code> profile are:</p>
 <pre><code class="language-toml">[profile.debug]
@@ -4768,8 +4767,8 @@ metadata_key2 = "value"
 <li><code>CARGO_HTTP_DEBUG</code> — Enables HTTP debugging, see <a href="#httpdebug"><code>http.debug</code></a>.</li>
 <li><code>CARGO_HTTP_PROXY</code> — Enables HTTP proxy, see <a href="#httpproxy"><code>http.proxy</code></a>.</li>
 <li><code>CARGO_HTTP_TIMEOUT</code> — The HTTP timeout, see <a href="#httptimeout"><code>http.timeout</code></a>.</li>
-<li><code>CARGO_HTTP_CAINFO</code> — The TLS certificate Certificate Authority file, see <a href="#httpcainfo"><code>http.cainfo</code></a>.</li>
-<li><code>CARGO_HTTP_PROXY_CAINFO</code> — The proxy TLS certificate Certificate Authority file, see <a href="#httpproxy-cainfo"><code>http.proxy-cainfo</code></a>.</li>
+<li><code>CARGO_HTTP_CAINFO</code> — The TLS Certificate Authority file, see <a href="#httpcainfo"><code>http.cainfo</code></a>.</li>
+<li><code>CARGO_HTTP_PROXY_CAINFO</code> — The proxy TLS Certificate Authority file, see <a href="#httpproxy-cainfo"><code>http.proxy-cainfo</code></a>.</li>
 <li><code>CARGO_HTTP_CHECK_REVOKE</code> — Disables TLS certificate revocation checks, see <a href="#httpcheck-revoke"><code>http.check-revoke</code></a>.</li>
 <li><code>CARGO_HTTP_SSL_VERSION</code> — The TLS version to use, see <a href="#httpssl-version"><code>http.ssl-version</code></a>.</li>
 <li><code>CARGO_HTTP_LOW_SPEED_LIMIT</code> — The HTTP low-speed limit, see <a href="#httplow-speed-limit"><code>http.low-speed-limit</code></a>.</li>
@@ -8616,7 +8615,7 @@ unused_dependencies = "deny"
 <tr><th>Group</th><th>Description</th><th>Default level</th></tr>
 </thead>
 <tbody>
-<tr><td><code>cargo::default</code></td><td>all lints that are on by default (correctness, suspicious, style, complexity, perf)</td><td>warn/deny</td></tr>
+<tr><td><code>cargo::default</code></td><td>all lints that are on by default (correctness, style, suspicious)</td><td>warn/deny</td></tr>
 <tr><td><code>cargo::correctness</code></td><td>code that is outright wrong or useless</td><td>deny</td></tr>
 <tr><td><code>cargo::style</code></td><td>code that should be written in a more idiomatic way</td><td>warn</td></tr>
 <tr><td><code>cargo::suspicious</code></td><td>code that is most likely wrong or useless</td><td>warn</td></tr>
@@ -8890,7 +8889,7 @@ this-lint-does-not-exist = "warn"
 <p>Examples:</p>
 <ul>
 <li><code>cargo check</code> will lint <code>[build-dependencies]</code> and <code>[dependencies]</code></li>
-<li><code>cargo check --all-targets</code> will still only lint <code>[build-dependencies]</code> and <code>[dependencies]</code> and not <code>[dev-dependencoes]</code></li>
+<li><code>cargo check --all-targets</code> will still only lint <code>[build-dependencies]</code> and <code>[dependencies]</code> and not <code>[dev-dependencies]</code></li>
 <li><code>cargo check --bin foo</code> will not lint <code>[dependencies]</code> even if <code>foo</code> is the only bin though <code>[build-dependencies]</code> will be checked</li>
 <li><code>cargo check -p foo</code> will not lint any dependencies tables for the <code>path</code> dependency <code>bar</code> even if <code>bar</code> only has a <code>[lib]</code></li>
 </ul>
@@ -22873,6 +22872,10 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>cargo-install: Move <code>--debug</code> to Compilation options <a href="https://github.com/rust-lang/cargo/pull/17199">#17199</a></li>
 <li>cargo-report: Add missing entry for <code>cargo report future-incompatibilities</code> <a href="https://github.com/rust-lang/cargo/pull/17188">#17188</a></li>
 </ul>
+<h3 id="documentation-4"><a class="header" href="#documentation-4">Documentation</a></h3>
+<ul>
+<li>Note <code>workspace.package.authors</code> is deprecated. <a href="https://github.com/rust-lang/cargo/pull/16951">#16951</a></li>
+</ul>
 <h3 id="internal-3"><a class="header" href="#internal-3">Internal</a></h3>
 <ul>
 <li>Clarify the name of the remote git registry <a href="https://github.com/rust-lang/cargo/pull/17240">#17240</a></li>
@@ -22918,7 +22921,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zhost-config</code>: Don’t apply <code>[target.'cfg(...)']</code> config to host artifacts <a href="https://github.com/rust-lang/cargo/pull/17123">#17123</a> <a href="https://github.com/rust-lang/cargo/pull/17198">#17198</a> <a href="https://github.com/rust-lang/cargo/pull/17211">#17211</a></li>
 <li><code>-Ztrim-paths</code>: Emit <code>CARGO_TRIM_PATHS_REMAP</code> env var for build scripts, so they can forward remap pairs to compilers embedding local paths <a href="https://github.com/rust-lang/cargo/pull/17104">#17104</a></li>
 </ul>
-<h3 id="documentation-4"><a class="header" href="#documentation-4">Documentation</a></h3>
+<h3 id="documentation-5"><a class="header" href="#documentation-5">Documentation</a></h3>
 <ul>
 <li>contrib: Provide jumping off points for writing diagnostics and passes <a href="https://github.com/rust-lang/cargo/pull/17090">#17090</a></li>
 <li>guide: Use fresh <code>actions/checkout</code> version in GitHub Actions examples <a href="https://github.com/rust-lang/cargo/pull/17087">#17087</a></li>
@@ -22983,7 +22986,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zjson-target-spec</code>: rename incorrectly documented <code>target-spec-json</code> to <code>json-target-spec</code> <a href="https://github.com/rust-lang/cargo/pull/16905">#16905</a></li>
 <li><code>-Zpublic-dependency</code>: Rebuild when toggling <code>-Zpublic-dependency</code> flag <a href="https://github.com/rust-lang/cargo/pull/16965">#16965</a></li>
 </ul>
-<h3 id="documentation-5"><a class="header" href="#documentation-5">Documentation</a></h3>
+<h3 id="documentation-6"><a class="header" href="#documentation-6">Documentation</a></h3>
 <ul>
 <li>Clarified “api” in registry’s <code>config.json</code> should not include a trailing slash. <a href="https://github.com/rust-lang/cargo/pull/16869">#16869</a></li>
 <li>Clarified <code>.cargo-checksum.json</code> is not a security mechanism <a href="https://github.com/rust-lang/cargo/pull/16966">#16966</a></li>
@@ -23066,7 +23069,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zwarnings</code>: Stop on denying warnings without <code>--keep-going</code> <a href="https://github.com/rust-lang/cargo/pull/16725">#16725</a></li>
 <li><code>-Zwarnings</code>: Turn warning summaries into errors also <a href="https://github.com/rust-lang/cargo/pull/16721">#16721</a></li>
 </ul>
-<h3 id="documentation-6"><a class="header" href="#documentation-6">Documentation</a></h3>
+<h3 id="documentation-7"><a class="header" href="#documentation-7">Documentation</a></h3>
 <ul>
 <li>Clarified <code>CARGO_TARGET_DIR</code> doesn’t have to be relative <a href="https://github.com/rust-lang/cargo/pull/16735">#16735</a></li>
 <li>Clarified build script current directory <a href="https://github.com/rust-lang/cargo/pull/16703">#16703</a></li>
@@ -23138,7 +23141,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Show remaining workspace behaviors <a href="https://github.com/rust-lang/cargo/pull/16633">#16633</a></li>
 <li><code>-Ztrim-paths</code>: use stabilized <code>-Cremap-path-scope</code> rustc flag. <a href="https://github.com/rust-lang/cargo/pull/16536">#16536</a></li>
 </ul>
-<h3 id="documentation-7"><a class="header" href="#documentation-7">Documentation</a></h3>
+<h3 id="documentation-8"><a class="header" href="#documentation-8">Documentation</a></h3>
 <ul>
 <li>Improve documentation on reading cfg values with build scripts <a href="https://github.com/rust-lang/cargo/pull/16671">#16671</a></li>
 <li>Discuss commands and aliases <a href="https://github.com/rust-lang/cargo/pull/16581">#16581</a></li>
@@ -23212,7 +23215,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zno-embed-metadata</code>: invalidate the whole build cache when the flag changes. <a href="https://github.com/rust-lang/cargo/pull/16513">#16513</a></li>
 <li><code>-Zsbom</code>: don’t set <code>CARGO_SBOM_PATH</code> when empty. <a href="https://github.com/rust-lang/cargo/pull/16419">#16419</a></li>
 </ul>
-<h3 id="documentation-8"><a class="header" href="#documentation-8">Documentation</a></h3>
+<h3 id="documentation-9"><a class="header" href="#documentation-9">Documentation</a></h3>
 <ul>
 <li>Clarify that <code>OUT_DIR</code> is not cleaned between builds. <a href="https://github.com/rust-lang/cargo/pull/16437">#16437</a></li>
 <li>Document the only possible values for <code>DEBUG</code> in build scripts. <a href="https://github.com/rust-lang/cargo/pull/16413">#16413</a></li>
@@ -23299,7 +23302,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Fallback to non-canonical path for workspace-path-hash. This ensure script paths that cannot be canonicalized, like <code>memfd</code>, still work. <a href="https://github.com/rust-lang/cargo/pull/16248">#16248</a></li>
 <li><code>-Zwarnings</code>: build.warnings=deny shouldn’t block hard warnings <a href="https://github.com/rust-lang/cargo/pull/16213">#16213</a></li>
 </ul>
-<h3 id="documentation-9"><a class="header" href="#documentation-9">Documentation</a></h3>
+<h3 id="documentation-10"><a class="header" href="#documentation-10">Documentation</a></h3>
 <ul>
 <li>Move <code>compile-time-deps</code> out of Stabilized section <a href="https://github.com/rust-lang/cargo/pull/16211">#16211</a></li>
 <li>Rename <code>DEP_NAME_KEY</code> to <code>DEP_LINKS_KEY</code> to make the association of the <code>package.links</code> field clearer <a href="https://github.com/rust-lang/cargo/pull/16205">#16205</a></li>
@@ -23369,7 +23372,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>native-completions</code>: Show local crates/features over other members <a href="https://github.com/rust-lang/cargo/pull/15956">#15956</a></li>
 <li><code>native-completions</code>: Allow completions for third-party subcommand names <a href="https://github.com/rust-lang/cargo/pull/15961">#15961</a></li>
 </ul>
-<h3 id="documentation-10"><a class="header" href="#documentation-10">Documentation</a></h3>
+<h3 id="documentation-11"><a class="header" href="#documentation-11">Documentation</a></h3>
 <ul>
 <li>🎉 Add a new “Optimizing Build Performance” chapter <a href="https://github.com/rust-lang/cargo/pull/15924">#15924</a> <a href="https://github.com/rust-lang/cargo/pull/15970">#15970</a> <a href="https://github.com/rust-lang/cargo/pull/15991">#15991</a> <a href="https://github.com/rust-lang/cargo/pull/16078">#16078</a> <a href="https://github.com/rust-lang/cargo/pull/16085">#16085</a> <a href="https://github.com/rust-lang/cargo/pull/16107">#16107</a> <a href="https://github.com/rust-lang/cargo/pull/16108">#16108</a></li>
 <li>Clarify git sources vs git registries in source replacement documentation <a href="https://github.com/rust-lang/cargo/pull/15974">#15974</a></li>
@@ -23429,7 +23432,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Report script manifest errors for the right line number <a href="https://github.com/rust-lang/cargo/pull/15927">#15927</a></li>
 <li><code>-Zscript</code>: Pull out as a dedicated mod <a href="https://github.com/rust-lang/cargo/pull/15914">#15914</a></li>
 </ul>
-<h3 id="documentation-11"><a class="header" href="#documentation-11">Documentation</a></h3>
+<h3 id="documentation-12"><a class="header" href="#documentation-12">Documentation</a></h3>
 <ul>
 <li>Clarify that <code>cargo doc --no-deps</code> is cumulative and won’t delete prev <a href="https://github.com/rust-lang/cargo/pull/15800">#15800</a></li>
 <li>Switch from <code>--nocapture</code> to <code>--no-capture</code> in docs and help text. <a href="https://github.com/rust-lang/cargo/pull/15930">#15930</a></li>
@@ -23475,7 +23478,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zfeature-unification</code>: implemented per-package feature unification <a href="https://github.com/rust-lang/cargo/pull/15684">#15684</a></li>
 <li><code>-Zsbom</code>: Clarify package ID specifications in SBOMs are fully qualified <a href="https://github.com/rust-lang/cargo/pull/15731">#15731</a></li>
 </ul>
-<h3 id="documentation-12"><a class="header" href="#documentation-12">Documentation</a></h3>
+<h3 id="documentation-13"><a class="header" href="#documentation-13">Documentation</a></h3>
 <h3 id="internal-12"><a class="header" href="#internal-12">Internal</a></h3>
 <ul>
 <li>build-rs: auto-publish on toolchain release <a href="https://github.com/rust-lang/cargo/pull/15708">#15708</a></li>
@@ -23542,7 +23545,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Update instructions on using native-completions <a href="https://github.com/rust-lang/cargo/pull/15480">#15480</a></li>
 <li>Skip registry check if its not needed with <code>-Zpackage-workspace</code>. <a href="https://github.com/rust-lang/cargo/pull/15629">#15629</a></li>
 </ul>
-<h3 id="documentation-13"><a class="header" href="#documentation-13">Documentation</a></h3>
+<h3 id="documentation-14"><a class="header" href="#documentation-14">Documentation</a></h3>
 <ul>
 <li>Clarify what commands need and remove confusing example <a href="https://github.com/rust-lang/cargo/pull/15457">#15457</a></li>
 <li>Update fingerprint footnote <a href="https://github.com/rust-lang/cargo/pull/15478">#15478</a></li>
@@ -23616,7 +23619,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zgc</code>: Rename the <code>gc</code> config table to <code>[cache]</code>. Low-level settings is now under <code>[cache.global-clean]</code>. <a href="https://github.com/rust-lang/cargo/pull/15367">#15367</a></li>
 <li><code>-Zdoctest-xcompile</code>: Update doctest xcompile flags. <a href="https://github.com/rust-lang/cargo/pull/15455">#15455</a></li>
 </ul>
-<h3 id="documentation-14"><a class="header" href="#documentation-14">Documentation</a></h3>
+<h3 id="documentation-15"><a class="header" href="#documentation-15">Documentation</a></h3>
 <ul>
 <li>Mention the convention of kebab-case for Cargo targets naming. <a href="https://github.com/rust-lang/cargo/pull/14439">#14439</a></li>
 <li>Use better example value in <code>CARGO_CFG_TARGET_ABI</code> <a href="https://github.com/rust-lang/cargo/pull/15404">#15404</a></li>
@@ -23682,7 +23685,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>native-completions</code>: add completions for <code>cargo install --path</code> <a href="https://github.com/rust-lang/cargo/pull/15266">#15266</a></li>
 <li><code>native-completions</code>: add completions fro <code>+&lt;toolchain&gt;</code> <a href="https://github.com/rust-lang/cargo/pull/15301">#15301</a></li>
 </ul>
-<h3 id="documentation-15"><a class="header" href="#documentation-15">Documentation</a></h3>
+<h3 id="documentation-16"><a class="header" href="#documentation-16">Documentation</a></h3>
 <ul>
 <li>Note that target-edition is deprecated <a href="https://github.com/rust-lang/cargo/pull/15292">#15292</a></li>
 <li>Mention wrong URLs as a cause of git authentication errors <a href="https://github.com/rust-lang/cargo/pull/15304">#15304</a></li>
@@ -23755,7 +23758,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: add <code>cargo pkgid</code> support for cargo-script <a href="https://github.com/rust-lang/cargo/pull/14961">#14961</a></li>
 <li><code>-Zpackage-workspace</code>: Report all unpublishable packages <a href="https://github.com/rust-lang/cargo/pull/15070">#15070</a></li>
 </ul>
-<h3 id="documentation-16"><a class="header" href="#documentation-16">Documentation</a></h3>
+<h3 id="documentation-17"><a class="header" href="#documentation-17">Documentation</a></h3>
 <ul>
 <li>Document that Cargo automatically registers variables used in the <code>env!</code> macro to trigger rebuilds since 1.46. <a href="https://github.com/rust-lang/cargo/pull/15062">#15062</a></li>
 <li>Move the changelog to The Cargo Book. <a href="https://github.com/rust-lang/cargo/pull/15119">#15119</a> <a href="https://github.com/rust-lang/cargo/pull/15123">#15123</a> <a href="https://github.com/rust-lang/cargo/pull/15142">#15142</a></li>
@@ -23831,7 +23834,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Don’t override the release profile. <a href="https://github.com/rust-lang/cargo/pull/14925">#14925</a></li>
 <li><code>-Ztrim-paths</code>: Use <code>Path::push</code> to construct the <code>remap-path-prefix</code> flag. <a href="https://github.com/rust-lang/cargo/pull/14908">#14908</a></li>
 </ul>
-<h3 id="documentation-17"><a class="header" href="#documentation-17">Documentation</a></h3>
+<h3 id="documentation-18"><a class="header" href="#documentation-18">Documentation</a></h3>
 <ul>
 <li>Clarify how <code>cargo::metadata</code> env var is selected. <a href="https://github.com/rust-lang/cargo/pull/14842">#14842</a></li>
 <li>cargo-info: Remove references to the default registry in <code>cargo-info</code> docs <a href="https://github.com/rust-lang/cargo/pull/14880">#14880</a></li>
@@ -23901,7 +23904,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Change config paths to only check <code>CARGO_HOME</code> <a href="https://github.com/rust-lang/cargo/pull/14749">#14749</a></li>
 <li><code>-Zscript</code>: Update the frontmatter parser for RFC 3503. <a href="https://github.com/rust-lang/cargo/pull/14792">#14792</a></li>
 </ul>
-<h3 id="documentation-18"><a class="header" href="#documentation-18">Documentation</a></h3>
+<h3 id="documentation-19"><a class="header" href="#documentation-19">Documentation</a></h3>
 <ul>
 <li>Clarify the meaning of <code>--tests</code> and <code>--benches</code> flags. <a href="https://github.com/rust-lang/cargo/pull/14675">#14675</a></li>
 <li>Clarify tools should only interpret messages with a line starting with <code>{</code> as JSON. <a href="https://github.com/rust-lang/cargo/pull/14677">#14677</a></li>
@@ -23974,7 +23977,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zpublic-dependency</code>: Include public/private dependency status in <code>cargo metadata</code> <a href="https://github.com/rust-lang/cargo/pull/14504">#14504</a></li>
 <li><code>-Zpublic-dependency</code>: Don’t require MSRV bump <a href="https://github.com/rust-lang/cargo/pull/14507">#14507</a></li>
 </ul>
-<h3 id="documentation-19"><a class="header" href="#documentation-19">Documentation</a></h3>
+<h3 id="documentation-20"><a class="header" href="#documentation-20">Documentation</a></h3>
 <ul>
 <li>🎉 New chapter about the uses, support expectations, and management of <code>package.rust-version</code> a.k.a MSRV. (<a href="https://doc.rust-lang.org/nightly/cargo/reference/rust-version.html">docs</a>) <a href="https://github.com/rust-lang/cargo/pull/14619">#14619</a> <a href="https://github.com/rust-lang/cargo/pull/14636">#14636</a></li>
 <li>Clarify <code>target.'cfg(...)'</code> doesn’t respect cfg from build script <a href="https://github.com/rust-lang/cargo/pull/14312">#14312</a></li>
@@ -24033,7 +24036,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Ztarget-applies-to-host</code>: <code>-Cmetadata</code> includes whether extra rustflags is same as host <a href="https://github.com/rust-lang/cargo/pull/14432">#14432</a></li>
 <li><code>-Ztrim-paths</code>: rustdoc supports trim-paths for diagnostics <a href="https://github.com/rust-lang/cargo/pull/14389">#14389</a></li>
 </ul>
-<h3 id="documentation-20"><a class="header" href="#documentation-20">Documentation</a></h3>
+<h3 id="documentation-21"><a class="header" href="#documentation-21">Documentation</a></h3>
 <ul>
 <li>Convert comments to doc comments for <code>Workspace</code>. <a href="https://github.com/rust-lang/cargo/pull/14397">#14397</a></li>
 <li>Fix MSRV indicator for <code>workspace.package</code> and <code>workspace.dependencies</code>. <a href="https://github.com/rust-lang/cargo/pull/14400">#14400</a></li>
@@ -24093,7 +24096,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Ztarget-applies-to-host</code>: Pass rustflags to artifacts built with implicit targets when using target-applies-to-host <a href="https://github.com/rust-lang/cargo/pull/13900">#13900</a> <a href="https://github.com/rust-lang/cargo/pull/14201">#14201</a></li>
 <li>cargo-update: Track the behavior of <code>--precise &lt;prerelease&gt;</code>. <a href="https://github.com/rust-lang/cargo/pull/14013">#14013</a></li>
 </ul>
-<h3 id="documentation-21"><a class="header" href="#documentation-21">Documentation</a></h3>
+<h3 id="documentation-22"><a class="header" href="#documentation-22">Documentation</a></h3>
 <ul>
 <li>Clarify <code>CARGO_CFG_TARGET_FAMILY</code> is multi-valued. <a href="https://github.com/rust-lang/cargo/pull/14165">#14165</a></li>
 <li>Document <code>CARGO_CFG_TARGET_ABI</code> <a href="https://github.com/rust-lang/cargo/pull/14164">#14164</a></li>
@@ -24187,7 +24190,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>edition2024</code>: Disallow ignored <code>default-features</code> when inheriting. <a href="https://github.com/rust-lang/cargo/pull/13839">#13839</a></li>
 <li><code>edition2024</code>: Validate crate-types/proc-macro for bin like other Cargo targets. <a href="https://github.com/rust-lang/cargo/pull/13841">#13841</a></li>
 </ul>
-<h3 id="documentation-22"><a class="header" href="#documentation-22">Documentation</a></h3>
+<h3 id="documentation-23"><a class="header" href="#documentation-23">Documentation</a></h3>
 <ul>
 <li>cargo-package: Clarify no guarantee of VCS provenance. <a href="https://github.com/rust-lang/cargo/pull/13984">#13984</a></li>
 <li>cargo-metadata: Clarify dash replacement rule in Cargo target names. <a href="https://github.com/rust-lang/cargo/pull/13887">#13887</a></li>
@@ -24269,7 +24272,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zmsrv-policy</code>: Track when MSRV is explicitly set, either way <a href="https://github.com/rust-lang/cargo/pull/13732">#13732</a></li>
 <li>test: don’t compress test registry crates. <a href="https://github.com/rust-lang/cargo/pull/13744">#13744</a></li>
 </ul>
-<h3 id="documentation-23"><a class="header" href="#documentation-23">Documentation</a></h3>
+<h3 id="documentation-24"><a class="header" href="#documentation-24">Documentation</a></h3>
 <ul>
 <li>Clarify <code>--locked</code> ensuring that Cargo uses dependency versions in lockfile <a href="https://github.com/rust-lang/cargo/pull/13665">#13665</a></li>
 <li>Clarify the precedence of  <code>RUSTC_WORKSPACE_WRAPPER</code> and <code>RUSTC_WRAPPER</code>. <a href="https://github.com/rust-lang/cargo/pull/13648">#13648</a></li>
@@ -24345,7 +24348,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>edition2024</code>: Enable edition migration for 2024. <a href="https://github.com/rust-lang/cargo/pull/13429">#13429</a></li>
 <li><code>open-namespaces</code>: basic support for open namespaces (<a href="https://github.com/rust-lang/rfcs/blob/master/text/3243-packages-as-optional-namespaces.md">RFC 3243</a>) (<a href="https://doc.rust-lang.org/nightly/cargo/reference/unstable.html#open-namespaces">docs</a>) <a href="https://github.com/rust-lang/cargo/pull/13591">#13591</a></li>
 </ul>
-<h3 id="documentation-24"><a class="header" href="#documentation-24">Documentation</a></h3>
+<h3 id="documentation-25"><a class="header" href="#documentation-25">Documentation</a></h3>
 <ul>
 <li>cargo-fetch: hide <code>cargo-fetch</code> recursive link in <code>--offline</code> man page. <a href="https://github.com/rust-lang/cargo/pull/13364">#13364</a></li>
 <li>cargo-install: <code>--list</code> option description starting with uppercase <a href="https://github.com/rust-lang/cargo/pull/13344">#13344</a></li>
@@ -24432,7 +24435,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Add multiple experimental manifest syntaxes <a href="https://github.com/rust-lang/cargo/pull/13241">#13241</a></li>
 <li><code>-Ztrim-paths</code>: remap common prefix only <a href="https://github.com/rust-lang/cargo/pull/13210">#13210</a></li>
 </ul>
-<h3 id="documentation-25"><a class="header" href="#documentation-25">Documentation</a></h3>
+<h3 id="documentation-26"><a class="header" href="#documentation-26">Documentation</a></h3>
 <ul>
 <li>Added guidance on setting homepage in manifest <a href="https://github.com/rust-lang/cargo/pull/13293">#13293</a></li>
 <li>Clarified how custom subcommands are looked up. <a href="https://github.com/rust-lang/cargo/pull/13203">#13203</a></li>
@@ -24522,7 +24525,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zmsrv-policy</code>: De-prioritize no-rust-version in MSRV resolver. <a href="https://github.com/rust-lang/cargo/pull/13066">#13066</a></li>
 <li><code>-Zrustdoc-scrape-examples</code>: Don’t filter on workspace members when scraping doc examples. <a href="https://github.com/rust-lang/cargo/pull/13077">#13077</a></li>
 </ul>
-<h3 id="documentation-26"><a class="header" href="#documentation-26">Documentation</a></h3>
+<h3 id="documentation-27"><a class="header" href="#documentation-27">Documentation</a></h3>
 <ul>
 <li>Recommends a wider selection of libsecret-compatible password managers. <a href="https://github.com/rust-lang/cargo/pull/12993">#12993</a></li>
 <li>Clarified different targets has different sets of <code>CARGO_CFG_*</code> values. <a href="https://github.com/rust-lang/cargo/pull/13069">#13069</a></li>
@@ -24614,7 +24617,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zcheck-cfg</code>: Remove outdated option to <code>-Zcheck-cfg</code> warnings. <a href="https://github.com/rust-lang/cargo/pull/12884">#12884</a></li>
 <li><code>public-dependency</code>: Support <code>public</code> dependency configuration with workspace deps. <a href="https://github.com/rust-lang/cargo/pull/12817">#12817</a></li>
 </ul>
-<h3 id="documentation-27"><a class="header" href="#documentation-27">Documentation</a></h3>
+<h3 id="documentation-28"><a class="header" href="#documentation-28">Documentation</a></h3>
 <ul>
 <li>profile: add missing <code>strip</code> info. <a href="https://github.com/rust-lang/cargo/pull/12754">#12754</a></li>
 <li>features: a note about the new limit on number of features. <a href="https://github.com/rust-lang/cargo/pull/12913">#12913</a></li>
@@ -24714,7 +24717,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li><code>-Zscript</code>: Hack in code fence support. <a href="https://github.com/rust-lang/cargo/pull/12681">#12681</a></li>
 <li><code>-Zbindeps</code>: Support dependencies from registries. <a href="https://github.com/rust-lang/cargo/pull/12421">#12421</a></li>
 </ul>
-<h3 id="documentation-28"><a class="header" href="#documentation-28">Documentation</a></h3>
+<h3 id="documentation-29"><a class="header" href="#documentation-29">Documentation</a></h3>
 <ul>
 <li>❗ Policy change: Checking <code>Cargo.lock</code> into version control is now the default choice, even for libraries. Lockfile and CI integration documentations are also expanded. <a href="https://doc.rust-lang.org/nightly/cargo/faq.html#why-have-cargolock-in-version-control">Policy docs</a>, <a href="https://doc.rust-lang.org/nightly/cargo/guide/cargo-toml-vs-cargo-lock.html">Lockfile docs</a>, <a href="https://doc.rust-lang.org/nightly/cargo/guide/continuous-integration.html">CI docs</a>, <a href="https://github.com/rust-lang/cargo/pull/12382">#12382</a> <a href="https://github.com/rust-lang/cargo/pull/12630">#12630</a></li>
 <li>SemVer: Update documentation about removing optional dependencies. <a href="https://github.com/rust-lang/cargo/pull/12687">#12687</a></li>
@@ -24800,7 +24803,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Replaced invalid <code>panic_unwind</code> std feature with <code>panic-unwind</code>. <a href="https://github.com/rust-lang/cargo/pull/12364">#12364</a></li>
 <li><code>-Zlints</code>: doctest extraction should respect <code>[lints]</code>. <a href="https://github.com/rust-lang/cargo/pull/12501">#12501</a></li>
 </ul>
-<h3 id="documentation-29"><a class="header" href="#documentation-29">Documentation</a></h3>
+<h3 id="documentation-30"><a class="header" href="#documentation-30">Documentation</a></h3>
 <ul>
 <li>SemVer: Adding a section for changing the alignment, layout, or size of a well-defined type. <a href="https://github.com/rust-lang/cargo/pull/12169">#12169</a></li>
 <li>Use heading attributes to control the fragment. <a href="https://github.com/rust-lang/cargo/pull/12339">#12339</a></li>
@@ -24864,7 +24867,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Added <code>.toml</code> file extension restriction for <code>-Zconfig-include</code>. <a href="https://github.com/rust-lang/cargo/pull/12298">#12298</a></li>
 <li>Added <code>-Znext-lockfile-bump</code> to prepare for the next lockfile bump. <a href="https://github.com/rust-lang/cargo/pull/12279">#12279</a> <a href="https://github.com/rust-lang/cargo/pull/12302">#12302</a></li>
 </ul>
-<h3 id="documentation-30"><a class="header" href="#documentation-30">Documentation</a></h3>
+<h3 id="documentation-31"><a class="header" href="#documentation-31">Documentation</a></h3>
 <ul>
 <li>Added a description of <code>Cargo.lock</code> conflicts in the Cargo FAQ. <a href="https://github.com/rust-lang/cargo/pull/12185">#12185</a></li>
 <li>Added a small note about indexes ignoring SemVer build metadata. <a href="https://github.com/rust-lang/cargo/pull/12206">#12206</a></li>
@@ -24941,7 +24944,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Added <code>-Zmsrv-policy</code> feature flag placeholder. <a href="https://github.com/rust-lang/cargo/pull/12043">#12043</a></li>
 <li><code>cargo add</code> now considers <code>rust-version</code> when selecting packages with <code>-Zmsrv-policy</code>. <a href="https://github.com/rust-lang/cargo/pull/12078">#12078</a></li>
 </ul>
-<h3 id="documentation-31"><a class="header" href="#documentation-31">Documentation</a></h3>
+<h3 id="documentation-32"><a class="header" href="#documentation-32">Documentation</a></h3>
 <ul>
 <li>Added Cargo team charter. <a href="https://doc.crates.io/contrib/team.html">docs</a> <a href="https://github.com/rust-lang/cargo/pull/12010">#12010</a></li>
 <li>SemVer: Adding <code>#[non_exhaustive]</code> on existing items is a breaking change. <a href="https://github.com/rust-lang/cargo/pull/10877">#10877</a></li>
@@ -25014,7 +25017,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Added <code>-Zgitoxide</code> which switches all <code>git fetch</code> operation in Cargo to use <code>gitoxide</code> crate. This is still an MVP but could improve the performance up to 2 times. (<a href="https://doc.rust-lang.org/nightly/cargo/reference/unstable.html##gitoxide">docs</a>) <a href="https://github.com/rust-lang/cargo/pull/11448">#11448</a> <a href="https://github.com/rust-lang/cargo/pull/11800">#11800</a> <a href="https://github.com/rust-lang/cargo/pull/11822">#11822</a> <a href="https://github.com/rust-lang/cargo/pull/11830">#11830</a></li>
 <li>Removed <code>-Zjobserver-per-rustc</code>. Its rustc counterpart never got landed. <a href="https://github.com/rust-lang/cargo/pull/11764">#11764</a></li>
 </ul>
-<h3 id="documentation-32"><a class="header" href="#documentation-32">Documentation</a></h3>
+<h3 id="documentation-33"><a class="header" href="#documentation-33">Documentation</a></h3>
 <ul>
 <li>Cleaned-up unstable documentation. <a href="https://github.com/rust-lang/cargo/pull/11793">#11793</a></li>
 <li>Enhanced the documentation of timing report with graphs. <a href="https://github.com/rust-lang/cargo/pull/11798">#11798</a></li>
@@ -25079,7 +25082,7 @@ requires the <code>-Z unstable-options</code> flag to enable (see
 <li>Emit an error message for transitive artifact dependencies with targets the package doesn’t directly interact with. <a href="https://github.com/rust-lang/cargo/pull/11643">#11643</a></li>
 <li>Added <code>-C</code> flag for changing current dir before build starts. <a href="https://github.com/rust-lang/cargo/pull/10952">#10952</a></li>
 </ul>
-<h3 id="documentation-33"><a class="header" href="#documentation-33">Documentation</a></h3>
+<h3 id="documentation-34"><a class="header" href="#documentation-34">Documentation</a></h3>
 <ul>
 <li>Clarified the difference between <code>CARGO_CRATE_NAME</code> and <code>CARGO_PKG_NAME</code>. <a href="https://github.com/rust-lang/cargo/pull/11576">#11576</a></li>
 <li>Added links to the Target section of the glossary for occurrences of target triple. <a href="https://github.com/rust-lang/cargo/pull/11603">#11603</a></li>

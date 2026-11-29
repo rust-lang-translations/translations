@@ -93,7 +93,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cd65145a.js";
+            window.path_to_searchindex_js = "searchindex-21bc810b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-d73419af.js"></script>
@@ -969,6 +969,10 @@ not necessarily mean frame pointers will be removed.</li>
 </ul>
 <p>The default behaviour, if frame pointers are not force-enabled, depends on the
 target.</p>
+<h4 id="implementation-notes"><a class="header" href="#implementation-notes">Implementation notes</a></h4>
+<p>On s390x targets, frame pointers cannot be used to walk the stack. Instead of enabling frame
+pointers, this flag enables the <code>backchain</code>, which stores a pointer to the caller’s frame in each
+function’s frame.</p>
 <h2 id="force-unwind-tables"><a class="header" href="#force-unwind-tables">force-unwind-tables</a></h2>
 <p>This flag forces the generation of unwind tables. It takes one of the following
 values:</p>
@@ -1042,7 +1046,7 @@ You can pass a comma-separated list of self-contained components, individually e
 </ul>
 <p>Note that only the <code>-linker</code> opt-out is stable on the <code>x86_64-unknown-linux-gnu</code> target: <code>+linker</code> is
 already the default on this target.</p>
-<h4 id="implementation-notes"><a class="header" href="#implementation-notes">Implementation notes</a></h4>
+<h4 id="implementation-notes-1"><a class="header" href="#implementation-notes-1">Implementation notes</a></h4>
 <p>On the <code>x86_64-unknown-linux-gnu</code> target, when using the default linker flavor (using <code>cc</code> as the
 linker driver) and linker features (to try using <code>lld</code>), <code>rustc</code> will try to use the self-contained
 linker by passing a <code>-B /path/to/sysroot/</code> link argument to the driver to find <code>rust-lld</code> in the
@@ -1075,7 +1079,7 @@ linker feature we’d want to use.</p>
 </ul>
 <p>Note that only the <code>-lld</code> opt-out is stable on the <code>x86_64-unknown-linux-gnu</code> target: <code>+lld</code> is
 already the default on this target.</p>
-<h4 id="implementation-notes-1"><a class="header" href="#implementation-notes-1">Implementation notes</a></h4>
+<h4 id="implementation-notes-2"><a class="header" href="#implementation-notes-2">Implementation notes</a></h4>
 <p>On the <code>x86_64-unknown-linux-gnu</code> target, when using the default linker flavor (using <code>cc</code> as the
 linker driver), <code>rustc</code> will try to use lld by passing a <code>-fuse-ld=lld</code> link argument to the driver.
 <code>rustc</code> will also try to detect if that <em>causes</em> an error during linking (for example, if GCC is too
@@ -3548,12 +3552,13 @@ to the value <code>TO</code>. <code>FROM</code> may itself contain an <code>=</c
 <p>The valid scopes are:</p>
 <ul>
 <li><code>macro</code> - apply remappings to the expansion of <code>std::file!()</code> macro. This is where paths in embedded panic messages come from</li>
+<li><code>documentation</code> - apply remappings to <code>rustdoc</code> specific output</li>
 <li><code>diagnostics</code> - apply remappings to printed compiler diagnostics</li>
 <li><code>debuginfo</code> - apply remappings to debug information</li>
 <li><code>coverage</code> - apply remappings to coverage information</li>
 <li><code>object</code> - apply remappings to all paths in compiled executables and libraries, but not elsewhere.
 <ul>
-<li>Currently an alias for <code>macro,coverage,debuginfo</code>.</li>
+<li>Currently an alias for <code>macro,coverage,debuginfo,documentation</code>.</li>
 <li>Does not apply to <code>rustc</code> generated metadata (see below for more details).</li>
 </ul>
 </li>
@@ -5743,6 +5748,9 @@ indicates something entirely optional, and does not indicate guidance or
 recommendations. This language is based on <a href="https://tools.ietf.org/html/rfc2119">IETF RFC
 2119</a>.</p>
 <h2 id="adding-a-new-target"><a class="header" href="#adding-a-new-target">Adding a new target</a></h2>
+<!--
+Make sure to sync with Forge compiler Proposals and Stabilizations docs.
+-->
 <p>New targets typically start as Tier 3 and then can be promoted later.
 To propose addition of a new target, open a pull request on <a href="https://github.com/rust-lang/rust"><code>rust-lang/rust</code></a>:</p>
 <ul>
@@ -5753,8 +5761,9 @@ using the <a href="https://github.com/rust-lang/rust/blob/HEAD/src/doc/rustc/src
 <li>Add the target to the <a href="https://github.com/rust-lang/rust/blob/HEAD/src/doc/rustc/src/SUMMARY.md">SUMMARY.md</a> (allows wildcards) and
 <a href="https://github.com/rust-lang/rust/blob/HEAD/src/doc/rustc/src/platform-support.md">platform-support.md</a> (must name all targets verbatim).
 Link to the created description page.</li>
-<li>Ensure the pull request is assigned to a member of the <a href="https://www.rust-lang.org/governance/teams/compiler">Rust compiler team</a> by commenting:
-<pre><code class="language-text">r? compiler
+<li>Ensure the pull request is assigned to one of the compiler team co-leads by
+writing in the PR description or in a comment:
+<pre><code class="language-text">r? compiler_leads
 </code></pre>
 </li>
 </ul>
@@ -5773,8 +5782,8 @@ are documented at our <a href="https://forge.rust-lang.org/compiler/proposals-an
 <h2 id="tier-3-target-policy"><a class="header" href="#tier-3-target-policy">Tier 3 target policy</a></h2>
 <p>At this tier, the Rust project provides no official support for a target, so we
 place minimal requirements on the introduction of targets.</p>
-<p>A proposed new tier 3 target must be reviewed and approved by a member of the
-compiler team based on these requirements. The reviewer may choose to gauge
+<p>A proposed new tier 3 target must be reviewed and approved by one of the
+compiler co-leads based on these requirements. The reviewer may choose to gauge
 broader compiler team consensus via a <a href="https://forge.rust-lang.org/compiler/proposals-and-stabilization.html#how-do-i-submit-an-mcp">Major Change Proposal (MCP)</a>.</p>
 <p>A proposed target or target-specific patch that substantially changes code
 shared with other targets (not just target-specific code) must be reviewed and
@@ -9776,44 +9785,93 @@ generally uses the same <code>target-cpu</code> for all crates in a build. <a hr
 <h1 id="-espidf"><a class="header" href="#-espidf"><code>*-espidf</code></a></h1>
 <p><strong>Tier: 3</strong></p>
 <p>Targets for the <a href="https://github.com/espressif/esp-idf">ESP-IDF</a> development framework running on RISC-V and Xtensa CPUs.</p>
+<p>ESP-IDF itself is built by the <a href="https://github.com/esp-rs/esp-idf/tree/master/esp-idf-sys"><code>esp-idf-sys</code></a> crate, as part of the <code>cargo</code> build of a Rust program. This page describes only what is specific to the Rust targets. The <a href="https://github.com/esp-rs/esp-idf">esp-rs/esp-idf</a> repository is the main reference for setting up and configuring such a build.</p>
 <h2 id="target-maintainers-48"><a class="header" href="#target-maintainers-48">Target maintainers</a></h2>
 <p><a href="https://github.com/ivmarkov">@ivmarkov</a>
 <a href="https://github.com/MabezDev">@MabezDev</a>
 <a href="https://github.com/SergioGasquez">@SergioGasquez</a></p>
 <h2 id="requirements-40"><a class="header" href="#requirements-40">Requirements</a></h2>
-<p>The target names follow this format: <code>$ARCH-esp-espidf</code>, where <code>$ARCH</code> specifies the target processor architecture. The following targets are currently defined:</p>
+<p>The targets support <code>std</code>. They are only used for cross-compilation, and there are no host tools for them. Binaries are ELF files, which are converted into a flash image before they are written to the chip.</p>
+<p>The RISC-V targets are named after the instruction set of the CPU. The Xtensa targets are named after the chip, because each Xtensa chip has its own configuration of the CPU core. For all targets, <code>target_os</code> is <code>espidf</code>, <code>target_env</code> is <code>newlib</code> (also when ESP-IDF is built with picolibc, see <a href="#libc-configuration">libc configuration</a>) and <code>target_vendor</code> is <code>espressif</code>. The following targets are currently defined:</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Target name</th><th>Target CPU(s)</th><th>Minimum ESP-IDF version</th></tr>
+<tr><th>Target name</th><th>Chip</th></tr>
 </thead>
 <tbody>
-<tr><td><code>riscv32imc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c2">ESP32-C2</a></td><td><code>v5.0</code></td></tr>
-<tr><td><code>riscv32imc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c3">ESP32-C3</a></td><td><code>v4.4</code></td></tr>
-<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c6">ESP32-C6</a></td><td><code>v5.1</code></td></tr>
-<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-h2">ESP32-H2</a></td><td><code>v5.1</code></td></tr>
-<tr><td><code>riscv32imafc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/news/ESP32-P4">ESP32-P4</a></td><td><code>v5.2</code></td></tr>
-<tr><td><code>xtensa-esp32-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32">ESP32</a></td><td><code>v4.4</code></td></tr>
-<tr><td><code>xtensa-esp32s2-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-s2">ESP32-S2</a></td><td><code>v4.4</code></td></tr>
-<tr><td><code>xtensa-esp32s3-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-s3">ESP32-S3</a></td><td><code>v4.4</code></td></tr>
+<tr><td><code>riscv32imc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c2">ESP32-C2</a></td></tr>
+<tr><td><code>riscv32imc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c3">ESP32-C3</a></td></tr>
+<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c5">ESP32-C5</a></td></tr>
+<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c6">ESP32-C6</a></td></tr>
+<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-c61">ESP32-C61</a></td></tr>
+<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-h2">ESP32-H2</a></td></tr>
+<tr><td><code>riscv32imac-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-h21">ESP32-H21</a></td></tr>
+<tr><td><code>riscv32imafc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-h4">ESP32-H4</a></td></tr>
+<tr><td><code>riscv32imafc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-p4">ESP32-P4</a></td></tr>
+<tr><td><code>riscv32imafc-esp-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-s31">ESP32-S31</a></td></tr>
+<tr><td><code>xtensa-esp32-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32">ESP32</a></td></tr>
+<tr><td><code>xtensa-esp32s2-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-s2">ESP32-S2</a></td></tr>
+<tr><td><code>xtensa-esp32s3-espidf</code></td><td><a href="https://www.espressif.com/en/products/socs/esp32-s3">ESP32-S3</a></td></tr>
 </tbody>
 </table>
 </div>
-<p>It is recommended to use the latest ESP-IDF stable release if possible.</p>
+<p>When a target covers several chips, the chip is selected with the <a href="https://github.com/esp-rs/esp-idf/blob/master/esp-idf-sys/BUILD-OPTIONS.md#mcu-mcu"><code>MCU</code> option</a> of <code>esp-idf-sys</code>.</p>
+<p>Not every ESP-IDF release supports every chip. See the <a href="https://github.com/espressif/esp-idf#esp-idf-release-and-soc-compatibility">ESP-IDF Release and SoC Compatibility</a> table.</p>
+<h3 id="libc-configuration"><a class="header" href="#libc-configuration">libc configuration</a></h3>
+<p>ESP-IDF can be configured in ways that change the C types and constants which the <code>libc</code> crate, and therefore <code>std</code>, has to use. Two <code>--cfg</code> flags select them, and they must match the configuration of ESP-IDF:</p>
+<ul>
+<li><code>--cfg espidf_picolibc</code> must be set when ESP-IDF is built with picolibc instead of newlib (<code>CONFIG_LIBC_PICOLIBC=y</code>). Picolibc is the default since ESP-IDF v6.0, and an option since ESP-IDF v5.5.</li>
+<li><code>--cfg espidf_time32</code> must be set for ESP-IDF v4.x, which uses a 32-bit <code>time_t</code>. ESP-IDF v5.0 and later use a 64-bit <code>time_t</code>, which is the default. Note that at the time of writing, ESP-IDF v5.2 and older are <strong>no longer supported by Espressif</strong> (see the <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32/versions.html#support-periods">support periods</a> of ESP-IDF).</li>
+</ul>
+<p>The flags must be passed in the <code>rustflags</code> (or in <code>RUSTFLAGS</code>), so that <code>std</code> is built with them as well. <code>esp-idf-sys</code> checks during the build that they match the ESP-IDF it builds.</p>
 <h2 id="building-the-target-30"><a class="header" href="#building-the-target-30">Building the target</a></h2>
-<p>The target can be built by enabling it for a <code>rustc</code> build. The <code>build-std</code> feature is required to build the standard library for ESP-IDF. <code>ldproxy</code> is also required for linking, it can be installed from crates.io.</p>
+<p>Rust does not ship a pre-compiled <code>std</code> for these targets. It is built from source with the unstable <a href="https://doc.rust-lang.org/cargo/reference/unstable.html#build-std"><code>build-std</code></a> feature of Cargo, as part of building a program (see below).</p>
+<p>Building <code>std</code> alone does not need ESP-IDF. This can be used to check that <code>std</code> compiles for a target, for example:</p>
+<pre><code class="language-sh">cargo new --lib check-std
+cd check-std
+cargo +nightly build -Zbuild-std=std,panic_abort --target riscv32imc-esp-espidf
+</code></pre>
+<p>Linking a binary needs ESP-IDF, which <code>esp-idf-sys</code> builds.</p>
+<h2 id="building-rust-programs-30"><a class="header" href="#building-rust-programs-30">Building Rust programs</a></h2>
+<h3 id="toolchain"><a class="header" href="#toolchain">Toolchain</a></h3>
+<p>The <code>build-std</code> feature needs a nightly toolchain with the <code>rust-src</code> component:</p>
+<ul>
+<li>For the RISC-V targets, use upstream nightly Rust, for example installed with <code>rustup toolchain install nightly --component rust-src</code>. For these targets, <code>build-std</code> is the only reason why a nightly toolchain is needed.</li>
+<li>For the Xtensa targets, use the <code>esp</code> toolchain, which is installed with <a href="https://github.com/esp-rs/espup"><code>espup</code></a>. The Xtensa targets are defined in upstream <code>rustc</code>, but upstream LLVM does not yet fully support the CPU cores of these chips. The <code>esp</code> toolchain is built with Espressif’s fork of LLVM instead. See also the <a href="https://docs.espressif.com/projects/rust/book/getting-started/toolchain.html">RISC-V and Xtensa Targets section of The Rust on ESP Book</a>.</li>
+</ul>
+<h3 id="other-prerequisites"><a class="header" href="#other-prerequisites">Other prerequisites</a></h3>
+<ul>
+<li><a href="https://crates.io/crates/ldproxy"><code>ldproxy</code></a>, which can be installed with <code>cargo install ldproxy</code>. It passes the linker call on to the GCC toolchain that <code>esp-idf-sys</code> downloads for ESP-IDF.</li>
+<li>The host tools that the ESP-IDF build needs (Python, CMake, Ninja and a few others). See the <a href="https://github.com/esp-rs/esp-idf-template#prerequisites">prerequisites of esp-idf-template</a>.</li>
+</ul>
+<h3 id="configuration"><a class="header" href="#configuration">Configuration</a></h3>
+<p>A minimal <code>.cargo/config.toml</code> for a binary crate looks like this:</p>
 <pre><code class="language-toml">[build]
-target = ["$ARCH-esp-espidf"]
+# Change this to the target for your chip
+target = "riscv32imc-esp-espidf"
 
-[target.$ARCH-esp-espidf]
+[target.'cfg(target_os = "espidf")']
 linker = "ldproxy"
+# With picolibc (the default since ESP-IDF v6.0):
+# rustflags = ["--cfg", "espidf_picolibc"]
+# With ESP-IDF v4.x:
+# rustflags = ["--cfg", "espidf_time32"]
 
 [unstable]
 build-std = ["std", "panic_abort"]
 </code></pre>
-<p>The <code>esp-idf-sys</code> crate will handle the compilation of ESP-IDF, including downloading the relevant toolchains for the build.</p>
+<p>The binary crate also needs a dependency on <code>esp-idf-sys</code> (directly, or through <code>esp-idf-hal</code> or <code>esp-idf-svc</code>), and a build script that passes the linker arguments of <code>esp-idf-sys</code> on to <code>ldproxy</code>. The ESP-IDF version, the chip and the other settings of the ESP-IDF build are options of <code>esp-idf-sys</code>, which are described in its <a href="https://github.com/esp-rs/esp-idf/blob/master/esp-idf-sys/BUILD-OPTIONS.md">build options documentation</a>.</p>
+<p>The easiest way to get a working setup is to generate a new project from <a href="https://github.com/esp-rs/esp-idf-template">esp-idf-template</a>:</p>
+<pre><code class="language-sh">cargo generate esp-rs/esp-idf-template cargo
+</code></pre>
+<h2 id="testing-31"><a class="header" href="#testing-31">Testing</a></h2>
+<p>Binaries run on the chips. They are usually written to the chip and monitored with <a href="https://github.com/esp-rs/espflash"><code>espflash</code></a>, for example with <code>espflash flash --monitor &lt;path to the ELF file&gt;</code>.</p>
+<p>Espressif’s <a href="https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/README.md">fork of QEMU</a> can emulate the ESP32, the ESP32-C3 and the ESP32-S3.</p>
+<p>There is no standard way to run <code>cargo test</code> or the Rust test suite on these targets.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-16"><a class="header" href="#cross-compilation-toolchains-and-c-code-16">Cross-compilation toolchains and C code</a></h2>
-<p><code>esp-idf-sys</code> exposes the toolchain used in the compilation of ESP-IDF, see the crate <a href="https://github.com/esp-rs/esp-idf-sys#conditional-compilation">documentation for build output propagation</a> for more information.</p>
+<p><code>esp-idf-sys</code> downloads the GCC toolchain that the selected ESP-IDF version uses, and builds ESP-IDF with it. Additional C code can be built in the same way, as <a href="https://github.com/esp-rs/esp-idf/blob/master/esp-idf-sys/BUILD-OPTIONS.md#extra-esp-idf-components">extra ESP-IDF components</a>.</p>
+<p>It is also possible to do the opposite: to build the Rust code as a static library and link it into a C project that is built with the CMake tooling of ESP-IDF. See the <a href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake.md">CMake variant of esp-idf-template</a>.</p>
+<p>Crates that depend on <code>esp-idf-sys</code> can also see the ESP-IDF version, the chip and the enabled ESP-IDF options as <code>cfg</code>s. See the <a href="https://github.com/esp-rs/esp-idf/blob/master/esp-idf-sys/BUILD-OPTIONS.md#conditional-compilation">conditional compilation</a> section of its documentation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="aarch64-unknown-fuchsia-and-x86_64-unknown-fuchsia"><a class="header" href="#aarch64-unknown-fuchsia-and-x86_64-unknown-fuchsia"><code>aarch64-unknown-fuchsia</code> and <code>x86_64-unknown-fuchsia</code></a></h1>
 <p><strong>Tier: 2</strong></p>
@@ -9860,7 +9918,7 @@ updatable, and performant.</p>
 </ol>
 </li>
 <li><a href="#gitignore-extensions"><code>.gitignore</code> extensions</a></li>
-<li><a href="#testing-31">Testing</a>
+<li><a href="#testing-32">Testing</a>
 <ol>
 <li><a href="#running-unit-tests">Running unit tests</a></li>
 <li><a href="#running-the-compiler-test-suite">Running the compiler test suite</a></li>
@@ -10310,7 +10368,7 @@ pkg/meta/hello_fuchsia.cm
 pkg/hello_fuchsia_manifest
 pkg/hello_fuchsia_package_manifest
 </code></pre>
-<h2 id="testing-31"><a class="header" href="#testing-31">Testing</a></h2>
+<h2 id="testing-32"><a class="header" href="#testing-32">Testing</a></h2>
 <h3 id="running-unit-tests"><a class="header" href="#running-unit-tests">Running unit tests</a></h3>
 <p>Tests can be run in the same way as a regular binary.</p>
 <ul>
@@ -10604,11 +10662,11 @@ supported for the purpose of IPC.</p>
 build-stage = 1
 target = ["aarch64-unknown-trusty", "armv7-unknown-trusty"]
 </code></pre>
-<h2 id="building-rust-programs-30"><a class="header" href="#building-rust-programs-30">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-31"><a class="header" href="#building-rust-programs-31">Building Rust programs</a></h2>
 <p>There is currently no supported way to build a Trusty app with Cargo. You can
 follow the <a href="https://source.android.com/docs/security/features/trusty/download-and-build">Trusty build instructions</a> to build the Trusty kernel along with any
 Rust apps that are setup in the project.</p>
-<h2 id="testing-32"><a class="header" href="#testing-32">Testing</a></h2>
+<h2 id="testing-33"><a class="header" href="#testing-33">Testing</a></h2>
 <p>See the <a href="https://source.android.com/docs/security/features/trusty/download-and-build">Trusty build instructions</a> for information on how to build Rust code
 within the main Trusty project. The main project also includes infrastructure
 for testing Rust applications within a QEMU emulator.</p>
@@ -10648,9 +10706,9 @@ cc = "arm-none-eabi-gcc"
 </code></pre>
 <h2 id="cross-compilation-8"><a class="header" href="#cross-compilation-8">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any hosts.</p>
-<h2 id="testing-33"><a class="header" href="#testing-33">Testing</a></h2>
+<h2 id="testing-34"><a class="header" href="#testing-34">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
-<h2 id="building-rust-programs-31"><a class="header" href="#building-rust-programs-31">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-32"><a class="header" href="#building-rust-programs-32">Building Rust programs</a></h2>
 <p>Building executables is not supported yet.</p>
 <p>If <code>rustc</code> has support for that target and the library artifacts are available, then Rust static libraries can be built for that target:</p>
 <pre><code class="language-shell">$ rustc --target aarch64-kmc-solid_asp3 your-code.rs --crate-type staticlib
@@ -10687,7 +10745,7 @@ list in <code>config.toml</code>:</p>
 <pre><code class="language-toml">[build]
 target = ["bpfeb-unknown-none", "bpfel-unknown-none"]
 </code></pre>
-<h2 id="building-rust-programs-32"><a class="header" href="#building-rust-programs-32">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-33"><a class="header" href="#building-rust-programs-33">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
@@ -10715,7 +10773,7 @@ fn panic(_info: &amp;core::panic::PanicInfo) -&gt; ! {
 }</code></pre>
 <p>Infinite loops are forbidden by the BPF verifier. Therefore, if the program
 contains any code which can panic, the BPF VM refuses to load it.</p>
-<h2 id="testing-34"><a class="header" href="#testing-34">Testing</a></h2>
+<h2 id="testing-35"><a class="header" href="#testing-35">Testing</a></h2>
 <p>BPF bytecode needs to be executed on a BPF virtual machine, like the one
 provided by the Linux kernel or one of the user-space implementations like
 <a href="https://github.com/qmonnet/rbpf">rbpf</a>. None of them support running Rust <code>#[test]</code> functions. One of the
@@ -10906,9 +10964,9 @@ musl-root = "/opt/clang+llvm-VERSION-cross-hexagon-unknown-linux-musl/x86_64-lin
 llvm-libunwind = 'in-tree'
 qemu-rootfs = "/opt/clang+llvm-VERSION-cross-hexagon-unknown-linux-musl/x86_64-linux-gnu/target/hexagon-unknown-linux-musl/usr"
 </code></pre>
-<h2 id="testing-35"><a class="header" href="#testing-35">Testing</a></h2>
+<h2 id="testing-36"><a class="header" href="#testing-36">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
-<h2 id="building-rust-programs-33"><a class="header" href="#building-rust-programs-33">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-34"><a class="header" href="#building-rust-programs-34">Building Rust programs</a></h2>
 <p>Download and install the hexagon open source toolchain from https://github.com/quic/toolchain_for_hexagon/releases</p>
 <p>The following <code>.cargo/config</code> is needed inside any project directory to build
 for the Hexagon Linux target:</p>
@@ -10979,12 +11037,12 @@ llvm-libunwind = 'in-tree'
 </code></pre>
 <p>Replace <code>&lt;target for your host&gt;</code> with <code>x86_64-unknown-linux-gnu</code> or whatever
 else is appropriate for your host machine.</p>
-<h2 id="building-rust-programs-34"><a class="header" href="#building-rust-programs-34">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-35"><a class="header" href="#building-rust-programs-35">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
-<h2 id="testing-36"><a class="header" href="#testing-36">Testing</a></h2>
+<h2 id="testing-37"><a class="header" href="#testing-37">Testing</a></h2>
 <p>Since <code>hexagon-unknown-none-elf</code> supports a variety of different environments and
 does not support <code>std</code>, this target does not support running the Rust test suite.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-18"><a class="header" href="#cross-compilation-toolchains-and-c-code-18">Cross-compilation toolchains and C code</a></h2>
@@ -11238,7 +11296,7 @@ llvm-libunwind = 'in-tree'
 </code></pre>
 <p>Replace <code>&lt;target for your host&gt;</code> with <code>x86_64-unknown-linux-gnu</code> or whatever
 else is appropriate for your host machine.</p>
-<h2 id="building-rust-programs-35"><a class="header" href="#building-rust-programs-35">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-36"><a class="header" href="#building-rust-programs-36">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
@@ -11294,7 +11352,7 @@ rustflags = [
     "-C", "relocation-model=pic"
 ]
 </code></pre>
-<h2 id="testing-37"><a class="header" href="#testing-37">Testing</a></h2>
+<h2 id="testing-38"><a class="header" href="#testing-38">Testing</a></h2>
 <p>Since <code>hexagon-unknown-qurt</code> requires the QuRT runtime environment, testing requires
 either:</p>
 <ul>
@@ -11366,9 +11424,9 @@ list in <code>config.toml</code>:</p>
 build-stage = 1
 target = ["i686-unknown-none"]
 </code></pre>
-<h2 id="building-rust-programs-36"><a class="header" href="#building-rust-programs-36">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-37"><a class="header" href="#building-rust-programs-37">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for these targets.</p>
-<h2 id="testing-38"><a class="header" href="#testing-38">Testing</a></h2>
+<h2 id="testing-39"><a class="header" href="#testing-39">Testing</a></h2>
 <p>As <code>i686-unknown-none</code> supports a variety of different environments and does
 not support <code>std</code>, this target does not support running the Rust testsuite.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-20"><a class="header" href="#cross-compilation-toolchains-and-c-code-20">Cross-compilation toolchains and C code</a></h2>
@@ -11399,11 +11457,11 @@ including advanced system debugging, next generation filesystem, networking, and
 <h2 id="building-the-target-38"><a class="header" href="#building-the-target-38">Building the target</a></h2>
 <p>These targets can be built by adding <code>aarch64-unknown-illumos</code> and
 <code>x86_64-unknown-illumos</code> as targets in the rustc list.</p>
-<h2 id="building-rust-programs-37"><a class="header" href="#building-rust-programs-37">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-38"><a class="header" href="#building-rust-programs-38">Building Rust programs</a></h2>
 <p>Rust ships pre-compiled artifacts for the <code>x86_64-unknown-illumos</code> target.
 Rust does not ship pre-compiled artifacts for <code>aarch64-unknown-illumos</code>,
 it requires building the target either as shown above or using <code>-Zbuild-std</code>.</p>
-<h2 id="testing-39"><a class="header" href="#testing-39">Testing</a></h2>
+<h2 id="testing-40"><a class="header" href="#testing-40">Testing</a></h2>
 <p>Tests can be run in the same way as a regular binary.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-21"><a class="header" href="#cross-compilation-toolchains-and-c-code-21">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code.</p>
@@ -11509,11 +11567,11 @@ export QEMU_LD_PREFIX="$TOOLCHAIN_PATH"/sysroot
 
 cargo run --target loongarch64-unknown-linux-gnu --release
 </code></pre>
-<h2 id="testing-40"><a class="header" href="#testing-40">Testing</a></h2>
+<h2 id="testing-41"><a class="header" href="#testing-41">Testing</a></h2>
 <p>There are no special requirements for testing and running the targets.
 For testing cross builds on the host, please refer to the “Cross-compilation”
 section above.</p>
-<h2 id="building-rust-programs-38"><a class="header" href="#building-rust-programs-38">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-39"><a class="header" href="#building-rust-programs-39">Building Rust programs</a></h2>
 <p>As the targets are available through <code>rustup</code>, it is very easy to build Rust
 programs for these targets: same as with other architectures.
 Note that you will need a LoongArch C/C++ toolchain for linking, or if you want
@@ -11577,10 +11635,10 @@ target = [
   "loongarch64-unknown-none-softfloat",
 ]
 </code></pre>
-<h2 id="testing-41"><a class="header" href="#testing-41">Testing</a></h2>
+<h2 id="testing-42"><a class="header" href="#testing-42">Testing</a></h2>
 <p>As the targets support a variety of different environments and do not support
 <code>std</code>, they do not support running the Rust test suite.</p>
-<h2 id="building-rust-programs-39"><a class="header" href="#building-rust-programs-39">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-40"><a class="header" href="#building-rust-programs-40">Building Rust programs</a></h2>
 <h3 id="loongarch32-unknown-none"><a class="header" href="#loongarch32-unknown-none">loongarch32-unknown-none*</a></h3>
 <p>The <code>loongarch32-unknown-none*</code> targets are Tier 3, so you must build the Rust
 compiler from source to use them.</p>
@@ -11635,7 +11693,7 @@ progress.</p>
 <h2 id="building-the-target-40"><a class="header" href="#building-the-target-40">Building the target</a></h2>
 <p>You can build Rust with support for x86_64-lynx-lynxos178 by adding that
 to the <code>target</code> list in <code>config.toml</code>, and then running <code>./x build --target x86_64-lynx-lynxos178 compiler</code>.</p>
-<h2 id="building-rust-programs-40"><a class="header" href="#building-rust-programs-40">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-41"><a class="header" href="#building-rust-programs-41">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will need to build Rust with the target enabled (see “Building
 the target” above).</p>
@@ -11654,7 +11712,7 @@ variable.</p>
 project:</p>
 <pre><code class="language-bash">cargo +nightly build -Z build-std=core --target x86_64-lynx-lynxos178
 </code></pre>
-<h2 id="testing-42"><a class="header" href="#testing-42">Testing</a></h2>
+<h2 id="testing-43"><a class="header" href="#testing-43">Testing</a></h2>
 <p>Binaries built with rust can be provided to a LynxOS-178 instance on its file
 system, where they can be executed. Rust binaries tend to be large, so it may
 be necessary to strip them first.</p>
@@ -11711,9 +11769,9 @@ the near future.</p>
 <h2 id="cross-compilation-10"><a class="header" href="#cross-compilation-10">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from a standard Debian or Debian-based, openSUSE or any
 other distribution which has a basic m68k cross-toolchain available.</p>
-<h2 id="testing-43"><a class="header" href="#testing-43">Testing</a></h2>
+<h2 id="testing-44"><a class="header" href="#testing-44">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
-<h2 id="building-rust-programs-41"><a class="header" href="#building-rust-programs-41">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-42"><a class="header" href="#building-rust-programs-42">Building Rust programs</a></h2>
 <p>Rust programs can be built for that target:</p>
 <pre><code class="language-text">rustc --target m68k-unknown-linux-gnu your-code.rs
 </code></pre>
@@ -11747,9 +11805,9 @@ binaries:</p>
 <h2 id="cross-compilation-11"><a class="header" href="#cross-compilation-11">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from a standard Debian or Debian-based, openSUSE or any
 other distribution which has a basic m68k cross-toolchain available.</p>
-<h2 id="testing-44"><a class="header" href="#testing-44">Testing</a></h2>
+<h2 id="testing-45"><a class="header" href="#testing-45">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
-<h2 id="building-rust-programs-42"><a class="header" href="#building-rust-programs-42">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-43"><a class="header" href="#building-rust-programs-43">Building Rust programs</a></h2>
 <p>Recommended <code>.cargo/config.toml</code>:</p>
 <pre><code class="language-toml">[unstable]
 build-std = ["panic_abort", "core", "alloc"]
@@ -11784,11 +11842,11 @@ dynamically linked.</p>
 <h2 id="building-the-target-41"><a class="header" href="#building-the-target-41">Building the target</a></h2>
 <p>This target is built exclusively within the <code>OpenWrt</code> build system via
 the <code>rust-lang</code> HOST package</p>
-<h2 id="building-rust-programs-43"><a class="header" href="#building-rust-programs-43">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-44"><a class="header" href="#building-rust-programs-44">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above).</p>
-<h2 id="testing-45"><a class="header" href="#testing-45">Testing</a></h2>
+<h2 id="testing-46"><a class="header" href="#testing-46">Testing</a></h2>
 <p>As <code>mips64-openwrt-linux-musl</code> supports a variety of different environments and does
 not support <code>std</code>, this target does not support running the Rust testsuite at this
 time.</p>
@@ -11814,13 +11872,13 @@ cxx = "mips64-linux-musl-g++"
 ar = "mips64-linux-musl-ar"
 linker = "mips64-linux-musl-gcc"
 </code></pre>
-<h2 id="building-rust-programs-44"><a class="header" href="#building-rust-programs-44">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-45"><a class="header" href="#building-rust-programs-45">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will first need to build Rust with the target enabled (see
 “Building the target” above).</p>
 <h2 id="cross-compilation-12"><a class="header" href="#cross-compilation-12">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-46"><a class="header" href="#testing-46">Testing</a></h2>
+<h2 id="testing-47"><a class="header" href="#testing-47">Testing</a></h2>
 <p>This target can be tested as normal with <code>x.py</code> on a 64-bit big endian MIPS
 host or via QEMU emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -11840,9 +11898,9 @@ target = ["mipsel-sony-psx"]
 </code></pre>
 <h2 id="cross-compilation-13"><a class="header" href="#cross-compilation-13">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-47"><a class="header" href="#testing-47">Testing</a></h2>
+<h2 id="testing-48"><a class="header" href="#testing-48">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
-<h2 id="building-rust-programs-45"><a class="header" href="#building-rust-programs-45">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-46"><a class="header" href="#building-rust-programs-46">Building Rust programs</a></h2>
 <p>Since it is Tier 3, rust doesn’t ship pre-compiled artifacts for this target.</p>
 <p>Just use the <code>build-std</code> nightly cargo feature to build the <code>core</code> and <code>alloc</code> libraries:</p>
 <pre><code class="language-shell">cargo build -Zbuild-std=core,alloc --target mipsel-sony-psx
@@ -11864,7 +11922,7 @@ target = ["mipsel-sony-psx"]
 be installed. On Ubuntu install the packets: <code>gcc-mipsel-linux-gnu</code> and
 <code>g++-mipsel-linux-gnu</code>.</p>
 <p>Add <code>mipsel-unknown-linux-gnu</code> as <code>target</code> list in <code>config.toml</code>.</p>
-<h2 id="building-rust-programs-46"><a class="header" href="#building-rust-programs-46">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-47"><a class="header" href="#building-rust-programs-47">Building Rust programs</a></h2>
 <p>Rust does not ship pre-compiled artifacts for this target. To compile for
 this target, you will need to build Rust with the target enabled (see
 “Building the target” above).</p>
@@ -12006,11 +12064,11 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 </code></pre>
 </li>
 </ul>
-<h2 id="building-rust-programs-47"><a class="header" href="#building-rust-programs-47">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-48"><a class="header" href="#building-rust-programs-48">Building Rust programs</a></h2>
 <p>To build Rust programs for MIPS R6 targets, for instance, the <code>mipsisa64r6el-unknown-linux-gnuabi64</code> target:</p>
 <pre><code class="language-bash">cargo build --target mipsisa64r6el-unknown-linux-gnuabi64
 </code></pre>
-<h2 id="testing-48"><a class="header" href="#testing-48">Testing</a></h2>
+<h2 id="testing-49"><a class="header" href="#testing-49">Testing</a></h2>
 <p>To test a cross-compiled binary on your build system, install the Qemu user emulator that support the MIPS R6 architecture (<code>qemu-user-mipsel</code> or <code>qemu-user-mips64el</code>). GCC runtime libraries (<code>libgcc_s</code>) for the target architecture should be present in target sysroot to run the program.</p>
 <pre><code class="language-sh">env \
     CARGO_TARGET_MIPSISA64R6EL_UNKNOWN_LINUX_GNUABI64_LINKER="/opt/abcross/mips64r6el/bin/mipsisa64r6el-aosc-linux-gnuabi64-gcc" \
@@ -12165,7 +12223,7 @@ caveats.)
 <p>The targets use the architecture-specific OpenEmbedded GCC driver as the default linker and therefore require the corresponding OpenEmbedded cross-compilation toolchain to be available in the build environment.</p>
 <h2 id="building-9"><a class="header" href="#building-9">Building</a></h2>
 <p>These targets are intended for use with the OpenEmbedded/Yocto build system. They provide base target definitions from which downstream Yocto-generated targets may inherit.</p>
-<h2 id="building-rust-programs-48"><a class="header" href="#building-rust-programs-48">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-49"><a class="header" href="#building-rust-programs-49">Building Rust programs</a></h2>
 <p>Rust does not currently ship precompiled artifacts for these targets.</p>
 <p>Downstream Yocto-generated targets may inherit from these base OpenEmbedded targets and customize metadata or vendor-specific configuration as needed.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-25"><a class="header" href="#cross-compilation-toolchains-and-c-code-25">Cross-compilation toolchains and C code</a></h2>
@@ -12203,12 +12261,12 @@ default allocator, but it’s possible to use <code>alloc</code> by supplying an
 <p>This target generated binaries in the ELF format.</p>
 <h2 id="building-the-target-44"><a class="header" href="#building-the-target-44">Building the target</a></h2>
 <p>This target was tested and used within the <code>OpenWrt</code> build system for CZ.NIC Turris 1.x routers using Freescale P2020.</p>
-<h2 id="building-rust-programs-49"><a class="header" href="#building-rust-programs-49">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-50"><a class="header" href="#building-rust-programs-50">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
-<h2 id="testing-49"><a class="header" href="#testing-49">Testing</a></h2>
+<h2 id="testing-50"><a class="header" href="#testing-50">Testing</a></h2>
 <p>This is a cross-compiled target and there is no support to run rustc test suite.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="powerpc64-ibm-aix"><a class="header" href="#powerpc64-ibm-aix"><code>powerpc64-ibm-aix</code></a></h1>
@@ -12222,7 +12280,7 @@ this target, you will either need to build Rust with the target enabled (see
 <p>This target supports host tools, std and alloc. This target cannot be cross-compiled as for now, mainly because of the unavailability of system linker on other platforms.</p>
 <p>Binary built for this target is expected to run on Power7 or newer CPU, and AIX 7.2 or newer version.</p>
 <p>Binary format of this platform is <a href="https://www.ibm.com/docs/en/aix/7.2?topic=formats-xcoff-object-file-format">XCOFF</a>. Archive file format is <a href="https://www.ibm.com/docs/en/aix/7.2?topic=formats-ar-file-format-big">‘AIX big format’</a>.</p>
-<h2 id="testing-50"><a class="header" href="#testing-50">Testing</a></h2>
+<h2 id="testing-51"><a class="header" href="#testing-51">Testing</a></h2>
 <p>This target supports running test suites natively, but it’s not available to cross-compile and execute in emulator.</p>
 <h2 id="interoperability-with-c-code"><a class="header" href="#interoperability-with-c-code">Interoperability with C code</a></h2>
 <p>This target supports C code. C code compiled by XL, Open XL and Clang are compatible with Rust. Typical triple of AIX on 64-bit PowerPC of these compilers are also <code>powerpc64-ibm-aix</code>.</p>
@@ -12256,7 +12314,7 @@ this target, you will either need to build Rust with the target enabled (see
 <h2 id="building-the-target-45"><a class="header" href="#building-the-target-45">Building the target</a></h2>
 <p>If <code>rustc</code> is built with this target enabled, no external C cross-compilation toolchain is strictly required to build the compiler host artifacts, but <code>mold</code> must be installed on the host system to perform linking.</p>
 <p>Support for using <code>lld</code> as a linker is unlikely, until support for ELFv1 is implemented on <code>lld</code>.</p>
-<h2 id="building-rust-programs-50"><a class="header" href="#building-rust-programs-50">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-51"><a class="header" href="#building-rust-programs-51">Building Rust programs</a></h2>
 <p>Because this is a Tier 3 target, pre-compiled standard library artifacts (<code>core</code>, <code>alloc</code>) are not distributed via rustup. Programs must be built using a nightly toolchain with the <code>rust-src</code> component and <code>-Z build-std</code>.</p>
 <p>A Rust SDK ready for development exists open-sourced <a href="https://github.com/Zephyrcodesstuff/rust-ps3">here</a> and is licensed <code>MIT OR Apache-2.0</code>.</p>
 <p>Configure your project <code>.cargo/config.toml</code>:</p>
@@ -12288,7 +12346,7 @@ moldier patch target/powerpc64-sony-ps3/release/my_program.ELF
 # (Optional) Sign the binary for official hardware
 make_fself "target/powerpc64-sony-ps3/release/my_program.ELF" "target/powerpc64-sony-ps3/release/my_program.BIN"
 </code></pre>
-<h2 id="testing-51"><a class="header" href="#testing-51">Testing</a></h2>
+<h2 id="testing-52"><a class="header" href="#testing-52">Testing</a></h2>
 <p>The target fully supports running binaries (once they’re patched), both on official hardware and on <a href="https://github.com/rpcs3/rpcs3">open-source emulators</a>.</p>
 <p>As official firmware for the system forbids running unsigned code, the system must first be jailbroken in order to run binaries. This is not optional.</p>
 <p>Emulators do not impose any requirement regarding codesigning, thus testing on emulators is straightforward.</p>
@@ -12321,13 +12379,13 @@ cxx = "powerpc64-linux-gnu-g++"
 ar = "powerpc64-linux-gnu-ar"
 linker = "powerpc64-linux-gnu-gcc"
 </code></pre>
-<h2 id="building-rust-programs-51"><a class="header" href="#building-rust-programs-51">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-52"><a class="header" href="#building-rust-programs-52">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will first need to build Rust with the target enabled (see
 “Building the target” above).</p>
 <h2 id="cross-compilation-14"><a class="header" href="#cross-compilation-14">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-52"><a class="header" href="#testing-52">Testing</a></h2>
+<h2 id="testing-53"><a class="header" href="#testing-53">Testing</a></h2>
 <p>This target can be tested as normal with <code>x.py</code> on a 64-bit big endian PowerPC
 host or via QEMU emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -12357,12 +12415,12 @@ cxx = "powerpc64-linux-musl-g++"
 ar = "powerpc64-linux-musl-ar"
 linker = "powerpc64-linux-musl-gcc"
 </code></pre>
-<h2 id="building-rust-programs-52"><a class="header" href="#building-rust-programs-52">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-53"><a class="header" href="#building-rust-programs-53">Building Rust programs</a></h2>
 <p>This target is distributed through <code>rustup</code>, and otherwise requires no
 special configuration.</p>
 <h2 id="cross-compilation-15"><a class="header" href="#cross-compilation-15">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-53"><a class="header" href="#testing-53">Testing</a></h2>
+<h2 id="testing-54"><a class="header" href="#testing-54">Testing</a></h2>
 <p>This target can be tested as normal with <code>x.py</code> on a 64-bit big endian PowerPC
 host or via QEMU emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -12387,12 +12445,12 @@ cxx = "powerpc64le-linux-gnu-g++"
 ar = "powerpc64le-linux-gnu-ar"
 linker = "powerpc64le-linux-gnu-gcc"
 </code></pre>
-<h2 id="building-rust-programs-53"><a class="header" href="#building-rust-programs-53">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-54"><a class="header" href="#building-rust-programs-54">Building Rust programs</a></h2>
 <p>This target is distributed through <code>rustup</code>, and requires no special
 configuration.</p>
 <h2 id="cross-compilation-16"><a class="header" href="#cross-compilation-16">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-54"><a class="header" href="#testing-54">Testing</a></h2>
+<h2 id="testing-55"><a class="header" href="#testing-55">Testing</a></h2>
 <p>This target can be tested as normal with <code>x.py</code> on a 64-bit little endian
 PowerPC host or via QEMU emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -12417,12 +12475,12 @@ cxx = "powerpc64le-linux-musl-g++"
 ar = "powerpc64le-linux-musl-ar"
 linker = "powerpc64le-linux-musl-gcc"
 </code></pre>
-<h2 id="building-rust-programs-54"><a class="header" href="#building-rust-programs-54">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-55"><a class="header" href="#building-rust-programs-55">Building Rust programs</a></h2>
 <p>This target are distributed through <code>rustup</code>, and otherwise require no
 special configuration.</p>
 <h2 id="cross-compilation-17"><a class="header" href="#cross-compilation-17">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-55"><a class="header" href="#testing-55">Testing</a></h2>
+<h2 id="testing-56"><a class="header" href="#testing-56">Testing</a></h2>
 <p>This target can be tested as normal with <code>x.py</code> on a 64-bit little endian
 PowerPC host or via QEMU emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -12437,7 +12495,7 @@ required and the default <code>rust-lld</code> linker works, but you must specif
 script.</p>
 <h2 id="building-the-target-50"><a class="header" href="#building-the-target-50">Building the target</a></h2>
 <p>This target is included in Rust and can be installed via <code>rustup</code>.</p>
-<h2 id="testing-56"><a class="header" href="#testing-56">Testing</a></h2>
+<h2 id="testing-57"><a class="header" href="#testing-57">Testing</a></h2>
 <p>This is a cross-compiled <code>no-std</code> target, which must be run either in a
 simulator or by programming them onto suitable hardware. It is not possible to
 run the Rust test-suite on this target.</p>
@@ -12473,7 +12531,7 @@ a linker script. The <a href="https://crates.io/crates/riscv-rt"><code>riscv-rt<
 <a href="https://github.com/riscv-rust/riscv-rust-quickstart"><code>riscv-rust-quickstart</code></a> repository gives an example of an RV32 project.</p>
 <h2 id="building-the-target-51"><a class="header" href="#building-the-target-51">Building the target</a></h2>
 <p>This target is included in Rust and can be installed via <code>rustup</code>.</p>
-<h2 id="testing-57"><a class="header" href="#testing-57">Testing</a></h2>
+<h2 id="testing-58"><a class="header" href="#testing-58">Testing</a></h2>
 <p>This is a cross-compiled <code>no-std</code> target, which must be run either in a simulator
 or by programming them onto suitable hardware. It is not possible to run the
 Rust test-suite on this target.</p>
@@ -12519,13 +12577,13 @@ appropriate location as well as generating variables that represent the ELF and
 a unique ID associated with the ELF. The starter template provides developers
 with system calls that are useful to zero knowledge computing such as writing to
 the public output, hashing using sha256, and multiply big integers.</p>
-<h2 id="building-rust-programs-55"><a class="header" href="#building-rust-programs-55">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-56"><a class="header" href="#building-rust-programs-56">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above). We do not recommend using <code>build-std</code> as we have
 run into issues building core in the past on our starter template. An alternate
 solution is to download the risc0 tool chain by running <code>cargo risczero install</code>.</p>
-<h2 id="testing-58"><a class="header" href="#testing-58">Testing</a></h2>
+<h2 id="testing-59"><a class="header" href="#testing-59">Testing</a></h2>
 <p>Note: the target is implemented as a software emulator called the zkVM and there
 is no hardware implementation of the target.</p>
 <p>The most practical way to test the target program is to use our starter template
@@ -12560,7 +12618,7 @@ target = ["riscv32imac-unknown-xous-elf"]
 cc = "riscv-none-elf-gcc"
 ar = "riscv-none-elf-ar"
 </code></pre>
-<h2 id="building-rust-programs-56"><a class="header" href="#building-rust-programs-56">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-57"><a class="header" href="#building-rust-programs-57">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will need to do one of the following:</p>
 <ul>
@@ -12570,7 +12628,7 @@ this target, you will need to do one of the following:</p>
 </ul>
 <h2 id="cross-compilation-18"><a class="header" href="#cross-compilation-18">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-59"><a class="header" href="#testing-59">Testing</a></h2>
+<h2 id="testing-60"><a class="header" href="#testing-60">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="riscv64imimacgc-unknown-none-elf"><a class="header" href="#riscv64imimacgc-unknown-none-elf"><code>riscv64{im,imac,gc}-unknown-none-elf</code></a></h1>
@@ -12594,9 +12652,9 @@ target = ["riscv64im-unknown-none-elf"]
 <p>Alternatively, you can use the <code>-Z build-std</code> flag to build the standard library on-demand:</p>
 <pre><code class="language-bash">cargo build -Z build-std=core,alloc --target riscv64im-unknown-none-elf
 </code></pre>
-<h2 id="building-rust-programs-57"><a class="header" href="#building-rust-programs-57">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-58"><a class="header" href="#building-rust-programs-58">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for this target (see “Building the target” above)</p>
-<h2 id="testing-60"><a class="header" href="#testing-60">Testing</a></h2>
+<h2 id="testing-61"><a class="header" href="#testing-61">Testing</a></h2>
 <p>This is a cross-compiled <code>no-std</code> target, which must be run either in a simulator or by programming onto suitable hardware. It is not possible to run the Rust test-suite on this target.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-30"><a class="header" href="#cross-compilation-toolchains-and-c-code-30">Cross-compilation toolchains and C code</a></h2>
 <p>This target supports C code. If interlinking with C or C++, you may need to use <code>riscv64-unknown-elf-gcc</code> as a linker instead of <code>rust-lld</code>. On <code>riscv64im*</code> targets
@@ -12625,7 +12683,7 @@ enabled in <code>bootstrap.toml</code>. For example:</p>
 <pre><code class="language-toml">[build]
 target = ["riscv64gc-unknown-linux-gnu"]
 </code></pre>
-<h2 id="building-rust-programs-58"><a class="header" href="#building-rust-programs-58">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-59"><a class="header" href="#building-rust-programs-59">Building Rust programs</a></h2>
 <p>On a riscv64gc-unknown-linux-gnu host, the <code>riscv64gc-unknown-linux-gnu</code>
 target should be automatically installed and used by default.</p>
 <p>On all other hosts, add the target:</p>
@@ -12634,7 +12692,7 @@ target should be automatically installed and used by default.</p>
 <p>Then cross compile crates with:</p>
 <pre><code class="language-bash">cargo build --target riscv64gc-unknown-linux-gnu
 </code></pre>
-<h2 id="testing-61"><a class="header" href="#testing-61">Testing</a></h2>
+<h2 id="testing-62"><a class="header" href="#testing-62">Testing</a></h2>
 <p>There are no special requirements for testing and running the target.
 For testing cross builds on the host, please refer to the “Cross-compilation
 toolchains and C code”
@@ -12705,7 +12763,7 @@ special configuration.</p>
 <pre><code class="language-toml">[build]
 target = ["riscv64gc-unknown-linux-musl"]
 </code></pre>
-<h2 id="building-rust-programs-59"><a class="header" href="#building-rust-programs-59">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-60"><a class="header" href="#building-rust-programs-60">Building Rust programs</a></h2>
 <p>On a riscv64gc-unknown-linux-musl host, the <code>riscv64gc-unknown-linux-musl</code>
 target should be automatically installed and used by default.</p>
 <p>On all other hosts, add the target:</p>
@@ -12714,7 +12772,7 @@ target should be automatically installed and used by default.</p>
 <p>Then cross compile crates with:</p>
 <pre><code class="language-bash">cargo build --target riscv64gc-unknown-linux-musl
 </code></pre>
-<h2 id="testing-62"><a class="header" href="#testing-62">Testing</a></h2>
+<h2 id="testing-63"><a class="header" href="#testing-63">Testing</a></h2>
 <p>The target can be tested as normal with <code>x.py</code> on a RISC-V host or via QEMU
 emulation.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -12732,7 +12790,7 @@ This target will enable all mandatory features of rva23u64 by default.</p>
 <p>Tier-2 targets are distributed through <code>rustup</code>. Install the target with:</p>
 <pre><code class="language-bash">rustup target add riscv64a23-unknown-linux-gnu
 </code></pre>
-<h2 id="building-rust-programs-60"><a class="header" href="#building-rust-programs-60">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-61"><a class="header" href="#building-rust-programs-61">Building Rust programs</a></h2>
 <p>Cross compile crates with:</p>
 <pre><code class="language-bash">cargo build --target=riscv64a23-unknown-linux-gnu
 </code></pre>
@@ -12772,7 +12830,7 @@ enabled in <code>bootstrap.toml</code>. For example:</p>
 <pre><code class="language-toml">[build]
 target = ["s390x-unknown-linux-gnu"]
 </code></pre>
-<h2 id="building-rust-programs-61"><a class="header" href="#building-rust-programs-61">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-62"><a class="header" href="#building-rust-programs-62">Building Rust programs</a></h2>
 <p>On a s390x Linux host, the <code>s390x-unknown-linux-gnu</code> target should be
 automatically installed and used by default.</p>
 <p>On a non-s390x host, add the target:</p>
@@ -12781,7 +12839,7 @@ automatically installed and used by default.</p>
 <p>Then cross compile crates with:</p>
 <pre><code class="language-bash">cargo build --target s390x-unknown-linux-gnu
 </code></pre>
-<h2 id="testing-63"><a class="header" href="#testing-63">Testing</a></h2>
+<h2 id="testing-64"><a class="header" href="#testing-64">Testing</a></h2>
 <p>There are no special requirements for testing and running the target.
 For testing cross builds on the host, please refer to the “Cross-compilation
 toolchains and C code” section below.</p>
@@ -12861,11 +12919,11 @@ target list in <code>bootstrap.toml</code>, a sample configuration is shown belo
 <pre><code class="language-toml">[build]
 target = ["s390x-unknown-linux-musl"]
 </code></pre>
-<h2 id="building-rust-programs-62"><a class="header" href="#building-rust-programs-62">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-63"><a class="header" href="#building-rust-programs-63">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will first need to build Rust with the target enabled (see
 “Building the target” above).</p>
-<h2 id="testing-64"><a class="header" href="#testing-64">Testing</a></h2>
+<h2 id="testing-65"><a class="header" href="#testing-65">Testing</a></h2>
 <p>There are no special requirements for testing and running the target.
 For testing cross builds on the host, please refer to the “Cross-compilation
 toolchains and C code” section below.</p>
@@ -12926,10 +12984,10 @@ list in <code>bootstrap.toml</code>:</p>
 <pre><code class="language-toml">[build]
 target = ["s390x-unknown-none-softfloat"]
 </code></pre>
-<h2 id="building-rust-programs-63"><a class="header" href="#building-rust-programs-63">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-64"><a class="header" href="#building-rust-programs-64">Building Rust programs</a></h2>
 <p>This target is not intended to build stand-alone binaries. You should only use
 it in conjunction with the kernel build toolchain.</p>
-<h2 id="testing-65"><a class="header" href="#testing-65">Testing</a></h2>
+<h2 id="testing-66"><a class="header" href="#testing-66">Testing</a></h2>
 <p>As code generated by this target is intended to always be part of the kernel,
 there are no additional requirements for testing.</p>
 <p>If you want to do native testing but do not have your own s390x
@@ -12992,7 +13050,7 @@ target = ["&lt;target for your host&gt;", "sparc-unknown-none-elf"]
 </code></pre>
 <p>Replace <code>&lt;target for your host&gt;</code> with <code>x86_64-unknown-linux-gnu</code> or whatever
 else is appropriate for your host machine.</p>
-<h2 id="building-rust-programs-64"><a class="header" href="#building-rust-programs-64">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-65"><a class="header" href="#building-rust-programs-65">Building Rust programs</a></h2>
 <p>To build with this target, pass it to the <code>--target</code> argument, like:</p>
 <pre><code class="language-console">cargo build --target sparc-unknown-none-elf
 </code></pre>
@@ -13004,7 +13062,7 @@ follows:</p>
 <pre><code class="language-toml">[target.sparc-unknown-none-elf]
 linker = "sparc-custom-elf-gcc"
 </code></pre>
-<h2 id="testing-66"><a class="header" href="#testing-66">Testing</a></h2>
+<h2 id="testing-67"><a class="header" href="#testing-67">Testing</a></h2>
 <p>As <code>sparc-unknown-none-elf</code> supports a variety of different environments and does
 not support <code>std</code>, this target does not support running the Rust test suite.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-34"><a class="header" href="#cross-compilation-toolchains-and-c-code-34">Cross-compilation toolchains and C code</a></h2>
@@ -13118,7 +13176,7 @@ tsim&gt;
 <h2 id="requirements-84"><a class="header" href="#requirements-84">Requirements</a></h2>
 <p>The <code>sparcv9-sun-solaris</code> and <code>x86_64-pc-solaris</code> targets are Tier 2 with host tools.</p>
 <p>Binary built for these targets are expected to run on sparcv9 or x86_64, and Solaris 11.4.</p>
-<h2 id="testing-67"><a class="header" href="#testing-67">Testing</a></h2>
+<h2 id="testing-68"><a class="header" href="#testing-68">Testing</a></h2>
 <p>For testing you can download Oracle Solaris 11.4 CBE release from:</p>
 <p>https://www.oracle.com/uk/solaris/solaris11/downloads/solaris-downloads.html</p>
 <p>Solaris CBE release is also available for GitHub CI:</p>
@@ -13146,7 +13204,7 @@ tsim&gt;
 <p><code>#![no_std]</code> crates can be built using <code>build-std</code> to build <code>core</code> and <code>panic_abort</code> and optionally <code>alloc</code>. Unwinding panics are not yet supported on this target.</p>
 <h2 id="building-the-target-61"><a class="header" href="#building-the-target-61">Building the target</a></h2>
 <p>You can build Rust with support for this target by adding it to the <code>target</code> list in <code>bootstrap.toml</code>, and then running <code>./x build --target thumbv7a-vex-v5 compiler</code>.</p>
-<h2 id="building-rust-programs-65"><a class="header" href="#building-rust-programs-65">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-66"><a class="header" href="#building-rust-programs-66">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for this target, you will either need to build Rust with the target enabled (see “Building the target” above), or build your own copy of <code>std</code> using <code>build-std</code> or similar.</p>
 <p>When the compiler builds a binary, an ELF build artifact will be produced. Additional tools are required for this artifact to be recognizable to VEXos as a user program.</p>
 <p>The <a href="https://github.com/vexide/cargo-v5">cargo-v5</a> tool is capable of creating binaries that can be uploaded to the V5 brain. This tool wraps the <code>cargo build</code> command by supplying arguments necessary to build the target and produce an artifact recognizable to VEXos, while also providing functionality for uploading over USB to a V5 Controller or Brain.</p>
@@ -13228,7 +13286,7 @@ The supported modes for opening files are in read-only mode, append mode, or wri
 </ul>
 <p>since these features are not synchronized.</p>
 <p>However, exception handlers <em>may</em> use types originating from <code>core::sync</code> and <code>alloc::sync</code>, including atomics, to synchronize state.</p>
-<h2 id="testing-68"><a class="header" href="#testing-68">Testing</a></h2>
+<h2 id="testing-69"><a class="header" href="#testing-69">Testing</a></h2>
 <p>Binaries built for this target can be run in an emulator (such as <a href="https://github.com/vexide/vex-v5-qemu">vex-v5-qemu</a>), or uploaded to a physical device over a USB serial connection.</p>
 <p>The default Rust test runner is not supported.</p>
 <p>The Rust test suite for <code>library/std</code> is not yet supported.</p>
@@ -13379,7 +13437,7 @@ the <code>qnxsdp-env.sh</code> file (or equivalent for your host platform).</p>
 </code></pre>
 </li>
 </ol>
-<h2 id="building-rust-programs-66"><a class="header" href="#building-rust-programs-66">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-67"><a class="header" href="#building-rust-programs-67">Building Rust programs</a></h2>
 <p>Rust does not ship pre-compiled artifacts for this target. To compile for this
 target, you must either build Rust with the target enabled (see “Building the
 target” above), or build your own copy of <code>core</code> by using <code>build-std</code> or
@@ -13516,13 +13574,13 @@ Instead, the Unikraft build system will produce the final Unikernel image for th
 build-stage = 1
 target = ["x86_64-unikraft-linux-musl"]
 </code></pre>
-<h2 id="building-rust-programs-67"><a class="header" href="#building-rust-programs-67">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-68"><a class="header" href="#building-rust-programs-68">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for these targets.
 To compile for these targets, you will either need to build Rust with the targets enabled
 (see “Building the targets” above), or build your own copy of <code>core</code> by using <code>build-std</code> or similar.</p>
 <p>Linking requires a <a href="https://github.com/unikraft/kraftkit">KraftKit</a> shim.
 See <a href="https://github.com/unikraft/kraftkit/issues/612">unikraft/kraftkit#612</a> for more information.</p>
-<h2 id="testing-69"><a class="header" href="#testing-69">Testing</a></h2>
+<h2 id="testing-70"><a class="header" href="#testing-70">Testing</a></h2>
 <p>The targets do support running binaries in the form of unikernel images.
 How the unikernel image is run depends on the specific platform (e.g., KVM, Linux user space, and Xen).
 The targets do not support running the Rust test suite.</p>
@@ -13566,9 +13624,9 @@ cp -P export-dev/lib/* "$HELENOS_LIB_PATH"
 <h3 id="building-the-target-63"><a class="header" href="#building-the-target-63">Building the target</a></h3>
 <p>When you have the HelenOS toolchain set up and installed in your path, you can build the Rust toolchain using the standard procedure. See <a href="https://rustc-dev-guide.rust-lang.org/building/how-to-build-and-run.html">rustc dev guide</a>.</p>
 <p>In the most simple case, this means that you can run <code>./x build library --stage 1 --target x86_64-unknown-linux-gnu,&lt;arch&gt;-unknown-helenos</code> (the first target triple should be your host machine, adjust accordingly). Then run <code>rustup toolchain link mytoolchain build/host/stage1</code> to allow using your toolchain for building Rust programs.</p>
-<h3 id="building-rust-programs-68"><a class="header" href="#building-rust-programs-68">Building Rust programs</a></h3>
+<h3 id="building-rust-programs-69"><a class="header" href="#building-rust-programs-69">Building Rust programs</a></h3>
 <p>If you linked the toolchain above as <code>mytoolchain</code>, run <code>cargo +mytoolchain build --target &lt;arch&gt;-unknown-helenos</code>.</p>
-<h2 id="testing-70"><a class="header" href="#testing-70">Testing</a></h2>
+<h2 id="testing-71"><a class="header" href="#testing-71">Testing</a></h2>
 <p>After you build a Rust program for HelenOS, you can put it into the <code>dist</code> directory of the HelenOS build, build the ISO image, and then run it either in an emulator, or on real hardware. See HelenOS wiki for further instructions on running the OS.</p>
 <p>Running the Rust testsuite has not been attempted yet due to missing host tools (thus the test suite can’t be run natively) and insufficient networking support (thus we can’t use the <code>remote-test-server</code> tool).</p>
 <h2 id="cross-compilation-toolchains-and-c-code-37"><a class="header" href="#cross-compilation-toolchains-and-c-code-37">Cross-compilation toolchains and C code</a></h2>
@@ -13618,12 +13676,12 @@ target = [
 lld = true
 llvm-tools = true
 </code></pre>
-<h2 id="building-rust-programs-69"><a class="header" href="#building-rust-programs-69">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-70"><a class="header" href="#building-rust-programs-70">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for these targets.
 To compile for these targets, you will either need to build Rust with the targets enabled
 (see “Building the targets” above), or build your own copy of <code>core</code> by using <code>build-std</code> or similar.</p>
 <p>As all Hermit programs are unikernels, building a Rust program also requires including the operating system code. A guide for doing so is provided in our starter <a href="https://github.com/hermit-os/hermit-rs-template">hermit-rs-template</a>.</p>
-<h2 id="testing-71"><a class="header" href="#testing-71">Testing</a></h2>
+<h2 id="testing-72"><a class="header" href="#testing-72">Testing</a></h2>
 <p>The targets support running binaries in the form of self-contained unikernel images.
 These images can be chainloaded by Hermit’s <a href="https://github.com/hermit-os/loader">loader</a> or hypervisor (<a href="https://github.com/hermit-os/uhyve">Uhyve</a>).
 QEMU can be used to boot Hermit binaries using the loader on any architecture.
@@ -13668,13 +13726,13 @@ target = [
 [target.&lt;ARCH&gt;-unknown-hyperlight]
 no-std = true
 </code></pre>
-<h2 id="building-rust-programs-70"><a class="header" href="#building-rust-programs-70">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-71"><a class="header" href="#building-rust-programs-71">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To
 compile for this target, you will either need to build Rust with the
 target enabled (see “Building the target” above), or build your own
 copy of <code>core</code> by using <code>build-std</code> or similar.  When using
 <code>cargo-hyperlight</code>, the tool will manage this automatically.</p>
-<h2 id="testing-72"><a class="header" href="#testing-72">Testing</a></h2>
+<h2 id="testing-73"><a class="header" href="#testing-73">Testing</a></h2>
 <p>Binaries built for this target need to use the
 <a href="https://crates.io/crates/hyperlight-guest-bin"><code>hyperlight-guest-bin</code></a>
 crate.  A given binary can then be loaded by a host process that uses
@@ -13719,7 +13777,7 @@ The same guarantees apply for the standard library and the libc crate.</p>
 <p><code>extern "C"</code> uses the official calling convention of the respective
 architectures.</p>
 <p>FreeBSD OS binaries use the ELF file format.</p>
-<h2 id="building-rust-programs-71"><a class="header" href="#building-rust-programs-71">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-72"><a class="header" href="#building-rust-programs-72">Building Rust programs</a></h2>
 <p>The <code>x86_64-unknown-freebsd</code>, <code>aarch64-unknown-freebsd</code> and
 <code>i686-unknown-freebsd</code> artifacts are distributed by the rust
 project and may be installed with rustup.  Other targets are
@@ -13729,7 +13787,7 @@ built by the ports system and may be installed with
 code that does not require SSE2, build lang/rust from <a href="https://man.freebsd.org/cgi/man.cgi?query=ports">ports</a> and
 disable the <code>SSE2</code> option at build time.  That will produce non-compliant
 behavior.  See <a href="https://github.com/rust-lang/rust/issues/114479">issue #114479</a>.</p>
-<h2 id="testing-73"><a class="header" href="#testing-73">Testing</a></h2>
+<h2 id="testing-74"><a class="header" href="#testing-74">Testing</a></h2>
 <p>The Rust test suite can be run natively. It can also be run from the FreeBSD
 ports tree with the <code>make test</code> command from within the lang/rust directory.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -13761,7 +13819,7 @@ llvm-config = "/path/to/your/llvm/bin/llvm-config"
 [target.$ARCH-unknown-managarm-mlibc]
 llvm-config = "/path/to/your/llvm/bin/llvm-config"
 </code></pre>
-<h2 id="building-rust-programs-72"><a class="header" href="#building-rust-programs-72">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-73"><a class="header" href="#building-rust-programs-73">Building Rust programs</a></h2>
 <p>Build a <code>$ARCH-managarm-gcc</code> using our <a href="https://github.com/managarm/gcc">gcc fork</a>.</p>
 <pre><code class="language-toml">[build]
 rustc = "/path/to/the/rust-prefix/bin/rustc"
@@ -13770,7 +13828,7 @@ target = "$ARCH-unknown-managarm-mlibc"
 [target.$ARCH-unknown-managarm-mlibc]
 linker = "/path/to/the/managarm-gcc/bin/$ARCH-managarm-gcc"
 </code></pre>
-<h2 id="testing-74"><a class="header" href="#testing-74">Testing</a></h2>
+<h2 id="testing-75"><a class="header" href="#testing-75">Testing</a></h2>
 <p>This target does not support running the Rust testsuite yet.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="x86_64-unknown-motor"><a class="header" href="#x86_64-unknown-motor"><code>x86_64-unknown-motor</code></a></h1>
@@ -13793,10 +13851,10 @@ target = ["x86_64-unknown-linux-gnu", "x86_64-unknown-motor"]
 <p>The build command:</p>
 <pre><code class="language-sh">./x.py build --stage 2 clippy library
 </code></pre>
-<h2 id="building-rust-programs-73"><a class="header" href="#building-rust-programs-73">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-74"><a class="header" href="#building-rust-programs-74">Building Rust programs</a></h2>
 <p>See the <a href="https://github.com/moturus/motor-os/blob/main/docs/recipes/hello-motor-os.md">Hello Motor OS</a>
 example.</p>
-<h2 id="testing-75"><a class="header" href="#testing-75">Testing</a></h2>
+<h2 id="testing-76"><a class="header" href="#testing-76">Testing</a></h2>
 <p>Cross-compiled Rust binaries and test artifacts can be executed in Motor OS VMs,
 as described in the <a href="https://github.com/moturus/motor-os/blob/main/docs/build.md">build doc</a>
 and the
@@ -13875,7 +13933,7 @@ fragment</a>.
 It defaults to being set for a few of the above platforms, for
 various reasons (see comments), but is otherwise unset and therefore
 indicates use of the pkgsrc LLVM.</p>
-<h2 id="testing-76"><a class="header" href="#testing-76">Testing</a></h2>
+<h2 id="testing-77"><a class="header" href="#testing-77">Testing</a></h2>
 <p>The Rust testsuite could presumably be run natively.</p>
 <p>For the systems where the maintainer can build natively, the rust
 compiler itself is re-built natively.  This involves the rust compiler
@@ -13883,7 +13941,7 @@ being re-built with the newly self-built rust compiler, so exercises
 the result quite extensively.</p>
 <p>Additionally, for some systems we build <code>librsvg</code>, and for the more
 capable systems we build and test <code>firefox</code> (amd64, i386, aarch64).</p>
-<h2 id="building-rust-programs-74"><a class="header" href="#building-rust-programs-74">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-75"><a class="header" href="#building-rust-programs-75">Building Rust programs</a></h2>
 <p>Rust ships pre-compiled artifacts for the <code>x86_64-unknown-netbsd</code>
 target.</p>
 <p>For the other systems mentioned above, using the <code>pkgsrc</code> route is
@@ -13934,9 +13992,9 @@ cc = "$ARCH-openbsd-cc"
 </code></pre>
 <h2 id="cross-compilation-20"><a class="header" href="#cross-compilation-20">Cross-compilation</a></h2>
 <p>These targets can be cross-compiled, but LLVM might not build out-of-box.</p>
-<h2 id="testing-77"><a class="header" href="#testing-77">Testing</a></h2>
+<h2 id="testing-78"><a class="header" href="#testing-78">Testing</a></h2>
 <p>The Rust testsuite could be run natively.</p>
-<h2 id="building-rust-programs-75"><a class="header" href="#building-rust-programs-75">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-76"><a class="header" href="#building-rust-programs-76">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for these targets.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="-unknown-redox"><a class="header" href="#-unknown-redox"><code>*-unknown-redox</code></a></h1>
@@ -13998,12 +14056,12 @@ via libc. Direct syscalls are not supported due to an [<code>msyscall</code> mit
 build-stage = 1
 target = ["aarch64-unknown-serenity", "x86_64-unknown-serenity"]
 </code></pre>
-<h2 id="building-rust-programs-76"><a class="header" href="#building-rust-programs-76">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-77"><a class="header" href="#building-rust-programs-77">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
-<h2 id="testing-78"><a class="header" href="#testing-78">Testing</a></h2>
+<h2 id="testing-79"><a class="header" href="#testing-79">Testing</a></h2>
 <p>Target binaries can be included in a default developer QEMU image by copying
 the binary and any required runtime dependencies into a subfolder under
 <code>Build/&lt;arch&gt;/Root</code> or <code>Build/&lt;arch&gt;clang/Root</code>, depending on the cross-compilation
@@ -14084,7 +14142,7 @@ configuration would be:</p>
 build-stage = 1
 target = ["x86_64-unknown-uefi"]
 </code></pre>
-<h2 id="building-rust-programs-77"><a class="header" href="#building-rust-programs-77">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-78"><a class="header" href="#building-rust-programs-78">Building Rust programs</a></h2>
 <p>Starting with Rust 1.67, precompiled artifacts are provided via
 <code>rustup</code>. For example, to use <code>x86_64-unknown-uefi</code>:</p>
 <pre><code class="language-sh"># install cross-compile toolchain
@@ -14103,7 +14161,7 @@ producing applications. To build a driver instead, pass a
 [build]
 rustflags = ["-C", "link-args=/subsystem:efi_runtime_driver"]
 </code></pre>
-<h2 id="testing-79"><a class="header" href="#testing-79">Testing</a></h2>
+<h2 id="testing-80"><a class="header" href="#testing-80">Testing</a></h2>
 <p>UEFI applications can be copied into the ESP on any UEFI system and executed
 via the firmware boot menu. The qemu suite allows emulating UEFI systems and
 executing UEFI applications as well. See its documentation for details.</p>
@@ -14342,7 +14400,7 @@ It is <strong>highly</strong> recommended to use the latest version of VS (curre
 <p>These targets fully implement the Rust standard library.</p>
 <p>The <code>extern "C"</code> calling convention conforms to Microsoft’s default calling convention for the given architecture: <a href="https://learn.microsoft.com/en-us/cpp/cpp/cdecl?view=msvc-170"><code>__cdecl</code></a> on <code>i686</code>, <a href="https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170"><code>x64</code></a> on <code>x86_64</code> and <a href="https://learn.microsoft.com/en-us/cpp/build/arm64-windows-abi-conventions?view=msvc-170"><code>ARM64</code></a> on <code>aarch64</code>.</p>
 <p>The <code>*-windows-msvc</code> targets produce PE/COFF binaries with CodeView debuginfo, the native formats used on Windows.</p>
-<h2 id="building-rust-programs-78"><a class="header" href="#building-rust-programs-78">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-79"><a class="header" href="#building-rust-programs-79">Building Rust programs</a></h2>
 <p>These targets are distributed via <code>rustup</code> and can be installed via <code>rustup component add [--toolchain {name}] {target}</code>.</p>
 <p>For example, adding the 32-bit x86 target to the <code>nightly</code> toolchain:</p>
 <pre><code class="language-text">rustup component add --toolchain nightly i686-pc-windows-msvc
@@ -14350,7 +14408,7 @@ It is <strong>highly</strong> recommended to use the latest version of VS (curre
 <p>or adding the ARM64 target to the active toolchain:</p>
 <pre><code class="language-text">rustup component add aarch64-pc-windows-msvc
 </code></pre>
-<h2 id="testing-80"><a class="header" href="#testing-80">Testing</a></h2>
+<h2 id="testing-81"><a class="header" href="#testing-81">Testing</a></h2>
 <p>There are no special requirements for testing and running this target.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-44"><a class="header" href="#cross-compilation-toolchains-and-c-code-44">Cross-compilation toolchains and C code</a></h2>
 <p>Architectural cross-compilation from one Windows host to a different Windows platform is natively supported by the MSVC toolchain provided the appropriate components are selected when using the VS Installer.</p>
@@ -14372,7 +14430,7 @@ and <code>aarch64-pc-windows-msvc</code>).</p>
 build-stage = 1
 target = ["x86_64-uwp-windows-msvc", "aarch64-uwp-windows-msvc"]
 </code></pre>
-<h2 id="building-rust-programs-79"><a class="header" href="#building-rust-programs-79">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-80"><a class="header" href="#building-rust-programs-80">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for these targets. To compile for
 these targets, you will either need to build Rust with the targets enabled (see
 “Building the targets” above), or build your own copy of <code>std</code> by using
@@ -14380,7 +14438,7 @@ these targets, you will either need to build Rust with the targets enabled (see
 <p>Example of building a Rust project for x64 UWP using <code>build-std</code>:</p>
 <pre><code class="language-pwsh">cargo build -Z build-std=std,panic_abort --target x86_64-uwp-windows-msvc
 </code></pre>
-<h2 id="testing-81"><a class="header" href="#testing-81">Testing</a></h2>
+<h2 id="testing-82"><a class="header" href="#testing-82">Testing</a></h2>
 <p>Currently there is no support to run the rustc test suite for this target.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-45"><a class="header" href="#cross-compilation-toolchains-and-c-code-45">Cross-compilation toolchains and C code</a></h2>
 <p>In general, the toolchain target should match the corresponding non-UWP
@@ -14432,7 +14490,7 @@ target = [
     "powerpc-wrs-vxworks-spe",
 ]
 </code></pre>
-<h2 id="building-rust-programs-80"><a class="header" href="#building-rust-programs-80">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-81"><a class="header" href="#building-rust-programs-81">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for VxWorks.</p>
 <p>The easiest way to build and test programs for VxWorks is to use the shipped rustc and cargo in VxWorks workbench, following the official windriver guidelines.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-46"><a class="header" href="#cross-compilation-toolchains-and-c-code-46">Cross-compilation toolchains and C code</a></h2>
@@ -14511,7 +14569,7 @@ target = ["wasm32-unknown-emscripten", "wasm64-unknown-emscripten"]
 [rust]
 lldb = true
 </code></pre>
-<h2 id="building-rust-programs-81"><a class="header" href="#building-rust-programs-81">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-82"><a class="header" href="#building-rust-programs-82">Building Rust programs</a></h2>
 <p>The <code>wasm32-unknown-emscripten</code> target is tier 2 and has a prebuilt standard library
 available, so using it can be done by adding it via rustup:</p>
 <pre><code class="language-sh">$ rustup target add wasm32-unknown-emscripten
@@ -14541,7 +14599,7 @@ library with your local Emscripten version and settings using:</p>
 <p>If you still want to use the pre-compiled <code>std</code> from rustup, you should ensure
 that your local Emscripten matches the version used by Rust and be careful about
 any <code>-C link-arg</code>s that you compiled your Rust code with.</p>
-<h2 id="testing-82"><a class="header" href="#testing-82">Testing</a></h2>
+<h2 id="testing-83"><a class="header" href="#testing-83">Testing</a></h2>
 <p>These targets are not extensively tested in CI for the rust-lang/rust repository. It
 can be tested locally, for example, with:</p>
 <pre><code class="language-sh">EMCC_CFLAGS="-sSTACK_SIZE=1MB -sMAXIMUM_MEMORY=2GB -sALLOW_MEMORY_GROWTH -Wno-limited-postlink-optimizations" ./x.py test --target wasm32-unknown-emscripten,wasm64-unknown-emscripten --skip src/tools/linkchecker --skip src/tools/html-checker
@@ -14686,7 +14744,7 @@ is installed. For example:</p>
 driver for LLD is required when linking WebAssembly code together. Rust’s build
 system will automatically pick up any necessary binaries and programs from
 <code>WASI_SDK_PATH</code>.</p>
-<h2 id="building-rust-programs-82"><a class="header" href="#building-rust-programs-82">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-83"><a class="header" href="#building-rust-programs-83">Building Rust programs</a></h2>
 <p>The <code>wasm32-wasip1</code> target is shipped with rustup so users can install
 the target with:</p>
 <pre><code class="language-text">rustup target add wasm32-wasip1
@@ -14703,7 +14761,7 @@ has. See the documentation above about building the target in rustc for the
 minimum known working version.</p>
 <h2 id="cross-compilation-22"><a class="header" href="#cross-compilation-22">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any hosts.</p>
-<h2 id="testing-83"><a class="header" href="#testing-83">Testing</a></h2>
+<h2 id="testing-84"><a class="header" href="#testing-84">Testing</a></h2>
 <p>This target is tested in rust-lang/rust CI on all merges. A subset of tests are
 run in the <code>test-various</code> builder such as the UI tests and libcore tests. This
 can be tested locally, for example, with:</p>
@@ -14820,7 +14878,7 @@ wasi-root = ".../wasi-libc/sysroot"
 </code></pre>
 <p>After that users can build this by adding it to the <code>target</code> list in
 <code>bootstrap.toml</code>, or with <code>-Zbuild-std</code>.</p>
-<h2 id="building-rust-programs-83"><a class="header" href="#building-rust-programs-83">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-84"><a class="header" href="#building-rust-programs-84">Building Rust programs</a></h2>
 <p>From Rust Nightly 1.71.1 (2023-08-03) on the artifacts are shipped pre-compiled:</p>
 <pre><code class="language-text">rustup target add wasm32-wasip1-threads --toolchain nightly
 </code></pre>
@@ -14829,7 +14887,7 @@ wasi-root = ".../wasi-libc/sysroot"
 </code></pre>
 <h2 id="cross-compilation-23"><a class="header" href="#cross-compilation-23">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any hosts.</p>
-<h2 id="testing-84"><a class="header" href="#testing-84">Testing</a></h2>
+<h2 id="testing-85"><a class="header" href="#testing-85">Testing</a></h2>
 <p>Currently testing is not well supported for <code>wasm32-wasip1-threads</code> and the
 Rust project doesn’t run any tests for this target. However the UI testsuite can be run
 manually following this instructions:</p>
@@ -14887,11 +14945,11 @@ above is able to run this target natively with no extra flags.</p>
 rustc</a> for more information. The tl;dr;
 is that <a href="https://github.com/WebAssembly/wasi-sdk"><code>wasi-sdk</code></a> is required, and the <code>wasm32-wasip1</code> target documents the
 minimum version required.</p>
-<h2 id="building-rust-programs-84"><a class="header" href="#building-rust-programs-84">Building Rust programs</a></h2>
-<p>For more information see the documentation <a href="#building-rust-programs-82"><code>wasm32-wasip1</code>
+<h2 id="building-rust-programs-85"><a class="header" href="#building-rust-programs-85">Building Rust programs</a></h2>
+<p>For more information see the documentation <a href="#building-rust-programs-83"><code>wasm32-wasip1</code>
 target</a>. Replace <code>wasm32-wasip1</code>
 target strings with <code>wasm32-wasip2</code>, however.</p>
-<h2 id="testing-85"><a class="header" href="#testing-85">Testing</a></h2>
+<h2 id="testing-86"><a class="header" href="#testing-86">Testing</a></h2>
 <p>This target is not tested in CI at this time. Locally it can be tested with a
 <code>wasmtime</code> binary in <code>PATH</code> like so:</p>
 <pre><code class="language-text">./x.py test --target wasm32-wasip2 tests/ui
@@ -14957,7 +15015,7 @@ is installed. For example:</p>
 driver for LLD is required when linking WebAssembly code together. Rust’s build
 system will automatically pick up any necessary binaries and programs from
 <code>WASI_SDK_PATH</code>.</p>
-<h2 id="testing-86"><a class="header" href="#testing-86">Testing</a></h2>
+<h2 id="testing-87"><a class="header" href="#testing-87">Testing</a></h2>
 <p>This target is not tested in CI at this time. Locally it can be tested with a
 <code>wasmtime</code> binary in <code>PATH</code> like so:</p>
 <pre><code class="language-text">./x.py test --target wasm32-wasip3 tests/ui
@@ -15078,7 +15136,7 @@ ranlib = "&lt;WALI&gt;/build/llvm/bin/llvm-ranlib"
 llvm-libunwind = "system"
 crt-static = true
 </code></pre>
-<h2 id="building-rust-programs-85"><a class="header" href="#building-rust-programs-85">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-86"><a class="header" href="#building-rust-programs-86">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
@@ -15093,7 +15151,7 @@ this target, you will either need to build Rust with the target enabled (see
 </ul>
 <h3 id="restrictions"><a class="header" href="#restrictions">Restrictions</a></h3>
 <p>Hardware or platform-specific support, besides <code>syscall</code> is mostly unsupported in WALI for ISA portability (these tend to be uncommon).</p>
-<h2 id="testing-87"><a class="header" href="#testing-87">Testing</a></h2>
+<h2 id="testing-88"><a class="header" href="#testing-88">Testing</a></h2>
 <p>Currently testing is not supported for <code>wali</code> targets and the Rust project doesn’t run any tests for this target.</p>
 <p>However, standard ISA-agnostic tests for Linux should be thereotically reusable for WALI targets and minor changes. Testing integration will be continually incorporated as support evolves.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-47"><a class="header" href="#cross-compilation-toolchains-and-c-code-47">Cross-compilation toolchains and C code</a></h2>
@@ -15156,7 +15214,7 @@ driver. This target uses the <code>dlmalloc</code> crate as the default global a
 </ul>
 <p>These are all controlled through <code>bootstrap.toml</code> options. It should be possible
 to build this target on any platform.</p>
-<h2 id="building-rust-programs-86"><a class="header" href="#building-rust-programs-86">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-87"><a class="header" href="#building-rust-programs-87">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add wasm32-unknown-unknown
 </code></pre>
@@ -15166,7 +15224,7 @@ $ file foo.wasm
 </code></pre>
 <h2 id="cross-compilation-24"><a class="header" href="#cross-compilation-24">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-88"><a class="header" href="#testing-88">Testing</a></h2>
+<h2 id="testing-89"><a class="header" href="#testing-89">Testing</a></h2>
 <p>This target is not tested in CI for the rust-lang/rust repository. Many tests
 must be disabled to run on this target and failures are non-obvious because
 <code>println!</code> doesn’t work in the standard library. It’s recommended to test the
@@ -15438,7 +15496,7 @@ target = ["wasm64-unknown-unknown"]
 [rust]
 lld = true
 </code></pre>
-<h2 id="building-rust-programs-87"><a class="header" href="#building-rust-programs-87">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-88"><a class="header" href="#building-rust-programs-88">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>std</code> by using
@@ -15448,7 +15506,7 @@ this target, you will either need to build Rust with the target enabled (see
 <li><code>cfg(target_arch = "wasm64")</code></li>
 <li><code>cfg(target_family = "wasm")</code></li>
 </ul>
-<h2 id="testing-89"><a class="header" href="#testing-89">Testing</a></h2>
+<h2 id="testing-90"><a class="header" href="#testing-90">Testing</a></h2>
 <p>Currently testing is not well supported for <code>wasm64-unknown-unknown</code> and the
 Rust project doesn’t run any tests for this target. Testing support sort of
 works but without <code>println!</code> it’s not the most exciting tests to run.</p>
@@ -15492,7 +15550,7 @@ Without maintainers, these targets may be demoted in the future.</p>
 </ul>
 <p>Using older tools (especially Binutils) may not work properly, due to the number of issues plaguing older versions of Binutils.
 The supported toolchain versions are subject to change.</p>
-<h2 id="building-rust-programs-88"><a class="header" href="#building-rust-programs-88">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-89"><a class="header" href="#building-rust-programs-89">Building Rust programs</a></h2>
 <p>Rust does ship a pre-compiled std library for those targets.
 That means one can easily compile and cross-compile for those targets from other hosts if C proper toolchain is installed.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -15517,18 +15575,18 @@ GCC/Binutils.</p>
 <p>Building those targets requires an LLVM-based C toolchain, for example, <a href="https://github.com/mstorsjo/llvm-mingw">llvm-mingw</a> or <a href="https://www.msys2.org/docs/environments">MSYS2</a> with CLANG*
 environment, with static libunwind library available.</p>
 <p>Binaries for this target should be at least on par with <code>*-windows-gnu</code> in terms of requirements and functionality,
-except for implicit self-contained mode (explained in <a href="#building-rust-programs-89">the section below</a>).</p>
+except for implicit self-contained mode (explained in <a href="#building-rust-programs-90">the section below</a>).</p>
 <p>Those targets follow Windows calling convention for <code>extern "C"</code>.</p>
 <p>Like with any other Windows target, created binaries are in PE format.</p>
 <h2 id="building-the-target-76"><a class="header" href="#building-the-target-76">Building the target</a></h2>
 <p>Both native and cross-compilation builds are supported and function similarly to other Rust targets.</p>
-<h2 id="building-rust-programs-89"><a class="header" href="#building-rust-programs-89">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-90"><a class="header" href="#building-rust-programs-90">Building Rust programs</a></h2>
 <p>Rust ships both std and host tools for those targets. That allows using them as both the host and the target.</p>
 <p>When used as the host and building pure Rust programs, no additional C toolchain is required.
 The only requirements are to install <code>rust-mingw</code> component and to set <code>rust-lld</code> as the linker.
 Otherwise, you will need to install the C toolchain mentioned previously.
 There is no automatic fallback to <code>rust-lld</code> when the C toolchain is missing yet, but it may be added in the future.</p>
-<h2 id="testing-90"><a class="header" href="#testing-90">Testing</a></h2>
+<h2 id="testing-91"><a class="header" href="#testing-91">Testing</a></h2>
 <p>Created binaries work fine on Windows and Linux with Wine using native hardware.
 Testing AArch64 on x86_64 is problematic, though, and requires launching a whole AArch64 system with QEMU.</p>
 <p>Most of the x86_64 testsuite does pass, but because it isn’t run on CI, different failures are expected over time.</p>
@@ -15561,12 +15619,12 @@ tools may also work, though those are not currently tested.</p>
 build-stage = 1
 target = ["x86_64-win7-windows-gnu"]
 </code></pre>
-<h2 id="building-rust-programs-90"><a class="header" href="#building-rust-programs-90">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-91"><a class="header" href="#building-rust-programs-91">Building Rust programs</a></h2>
 <p>Rust does not ship pre-compiled artifacts for this target. To compile for this
 target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy by using <code>build-std</code> or
 similar.</p>
-<h2 id="testing-91"><a class="header" href="#testing-91">Testing</a></h2>
+<h2 id="testing-92"><a class="header" href="#testing-92">Testing</a></h2>
 <p>Created binaries work fine on Windows or Wine using native hardware. Remote
 testing is possible using the <code>remote-test-server</code> described <a href="https://rustc-dev-guide.rust-lang.org/tests/running.html#running-tests-on-a-remote-machine">here</a>.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-50"><a class="header" href="#cross-compilation-toolchains-and-c-code-50">Cross-compilation toolchains and C code</a></h2>
@@ -15595,12 +15653,12 @@ version of rustc with host tools (x86_64) is 1.91.0.</p>
 build-stage = 1
 target = ["x86_64-win7-windows-msvc"]
 </code></pre>
-<h2 id="building-rust-programs-91"><a class="header" href="#building-rust-programs-91">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-92"><a class="header" href="#building-rust-programs-92">Building Rust programs</a></h2>
 <p>Rust does not ship pre-compiled artifacts for this target. To compile for this
 target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy by using <code>build-std</code> or
 similar.</p>
-<h2 id="testing-92"><a class="header" href="#testing-92">Testing</a></h2>
+<h2 id="testing-93"><a class="header" href="#testing-93">Testing</a></h2>
 <p>Created binaries work fine on Windows or Wine using native hardware. Remote
 testing is possible using the <code>remote-test-server</code> described <a href="https://rustc-dev-guide.rust-lang.org/tests/running.html#running-tests-on-a-remote-machine">here</a>.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-51"><a class="header" href="#cross-compilation-toolchains-and-c-code-51">Cross-compilation toolchains and C code</a></h2>
@@ -15681,9 +15739,9 @@ on how to setup a development and runtime environment.</p>
 build-stage = 1
 target = ["x86_64-fortanix-unknown-sgx"]
 </code></pre>
-<h2 id="building-rust-programs-92"><a class="header" href="#building-rust-programs-92">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-93"><a class="header" href="#building-rust-programs-93">Building Rust programs</a></h2>
 <p>Standard build flows using <code>cargo</code> or <code>rustc</code> should work.</p>
-<h2 id="testing-93"><a class="header" href="#testing-93">Testing</a></h2>
+<h2 id="testing-94"><a class="header" href="#testing-94">Testing</a></h2>
 <p>The Rust test suite as well as custom unit and integration tests will run on
 hardware that has Intel SGX enabled if a cargo runner is configured correctly,
 see the requirements section.</p>
@@ -15708,12 +15766,12 @@ a developer writing Windows applications should use the <code>*-pc-windows-*</co
 <p>For cross-compilation you want LLVM at least 20.1.0-rc1.
 No native builds on Cygwin now.
 The tracking issue for host tools on Cygwin is <a href="https://github.com/rust-lang/rust/issues/137819">#137819</a>.</p>
-<h2 id="building-rust-programs-93"><a class="header" href="#building-rust-programs-93">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-94"><a class="header" href="#building-rust-programs-94">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
-<h2 id="testing-94"><a class="header" href="#testing-94">Testing</a></h2>
+<h2 id="testing-95"><a class="header" href="#testing-95">Testing</a></h2>
 <p>Created binaries work fine on Windows with Cygwin.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-53"><a class="header" href="#cross-compilation-toolchains-and-c-code-53">Cross-compilation toolchains and C code</a></h2>
 <p>Compatible C code can be built with GCC shipped with Cygwin. Clang is untested.</p>
@@ -15736,12 +15794,12 @@ You can use <code>-Crelocation-model=static</code> to create a position-dependen
 build-stage = 1
 target = ["x86_64-unknown-linux-none"]
 </code></pre>
-<h2 id="building-rust-programs-94"><a class="header" href="#building-rust-programs-94">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-95"><a class="header" href="#building-rust-programs-95">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
-<h2 id="testing-95"><a class="header" href="#testing-95">Testing</a></h2>
+<h2 id="testing-96"><a class="header" href="#testing-96">Testing</a></h2>
 <p>Created binaries will run on linux without any external requirements</p>
 <h2 id="cross-compilation-toolchains-and-c-code-54"><a class="header" href="#cross-compilation-toolchains-and-c-code-54">Cross-compilation toolchains and C code</a></h2>
 <p>Support for C code is currently untested</p>
@@ -15779,14 +15837,14 @@ list in <code>bootstrap.toml</code>:</p>
 build-stage = 1
 target = ["x86_64-unknown-none"]
 </code></pre>
-<h2 id="building-rust-programs-95"><a class="header" href="#building-rust-programs-95">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-96"><a class="header" href="#building-rust-programs-96">Building Rust programs</a></h2>
 <p>Starting with Rust 1.62, precompiled artifacts are provided via <code>rustup</code>:</p>
 <pre><code class="language-text"># install cross-compile toolchain
 rustup target add x86_64-unknown-none
 # target flag may be used with any cargo or rustc command
 cargo build --target x86_64-unknown-none
 </code></pre>
-<h2 id="testing-96"><a class="header" href="#testing-96">Testing</a></h2>
+<h2 id="testing-97"><a class="header" href="#testing-97">Testing</a></h2>
 <p>As <code>x86_64-unknown-none</code> supports a variety of different environments and does
 not support <code>std</code>, this target does not support running the Rust test suite.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-55"><a class="header" href="#cross-compilation-toolchains-and-c-code-55">Cross-compilation toolchains and C code</a></h2>
@@ -15826,14 +15884,14 @@ supported.</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnuasan"]
 </code></pre>
-<h2 id="building-rust-programs-96"><a class="header" href="#building-rust-programs-96">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-97"><a class="header" href="#building-rust-programs-97">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnuasan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnuasan
 </code></pre>
-<h2 id="testing-97"><a class="header" href="#testing-97">Testing</a></h2>
+<h2 id="testing-98"><a class="header" href="#testing-98">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-56"><a class="header" href="#cross-compilation-toolchains-and-c-code-56">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
@@ -15863,14 +15921,14 @@ supported.</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnumsan"]
 </code></pre>
-<h2 id="building-rust-programs-97"><a class="header" href="#building-rust-programs-97">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-98"><a class="header" href="#building-rust-programs-98">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnumsan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnumsan
 </code></pre>
-<h2 id="testing-98"><a class="header" href="#testing-98">Testing</a></h2>
+<h2 id="testing-99"><a class="header" href="#testing-99">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-57"><a class="header" href="#cross-compilation-toolchains-and-c-code-57">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
@@ -15900,14 +15958,14 @@ supported.</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnutsan"]
 </code></pre>
-<h2 id="building-rust-programs-98"><a class="header" href="#building-rust-programs-98">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-99"><a class="header" href="#building-rust-programs-99">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnutsan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnutsan
 </code></pre>
-<h2 id="testing-99"><a class="header" href="#testing-99">Testing</a></h2>
+<h2 id="testing-100"><a class="header" href="#testing-100">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-58"><a class="header" href="#cross-compilation-toolchains-and-c-code-58">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
@@ -15976,7 +16034,7 @@ target = "riscv32imc-unknown-nuttx-elf"
 linker = "riscv-none-elf-gcc"
 </code></pre>
 <p>The toolchain for the target can be found in <a href="https://nuttx.apache.org/docs/latest/quickstart/install.html">NuttX’s quick start guide</a>.</p>
-<h2 id="testing-100"><a class="header" href="#testing-100">Testing</a></h2>
+<h2 id="testing-101"><a class="header" href="#testing-101">Testing</a></h2>
 <p>This is a cross-compiled <code>no-std</code> target, which must be run either in a simulator
 or by programming them onto suitable hardware. It is not possible to run the
 Rust test-suite on this target.</p>
