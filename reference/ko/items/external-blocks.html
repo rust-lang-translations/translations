@@ -93,7 +93,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1ab7e690.js";
+            window.path_to_searchindex_js = "../searchindex-97f3d1c3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-20da6b24.js"></script>
@@ -800,6 +800,245 @@ Function</text>
 </div>
 
 <p>불변 정적 아이템은 어떠한 Rust 코드가 실행되기 전에 반드시 초기화되어야 합니다. Rust 코드가 그것을 읽기 전에 초기화되는 것만으로는 충분하지 않습니다. 일단 Rust 코드가 실행되면, 불변 정적 아이템을 (Rust 내부에서든 외부에서든) 수정하는 것은 <code>UnsafeCell</code> 내부의 바이트에 대한 수정이 아닌 한 정의되지 않은 동작(UB)입니다.</p>
+<div class="rule" id="r-items.extern.static.size"><a class="rule-link" href="#r-items.extern.static.size" title="items.extern.static.size"><span>[items<wbr>.extern<wbr>.static<wbr>.size]</span></a>
+</div>
+
+<p>An extern static resolves to an allocation that starts at the address of the static; the allocation must have at least the size and alignment of the type it is declared with (see <a href="../behavior-considered-undefined.html#r-undefined.extern-static">undefined.extern-static</a>). If the allocation is larger, accessing the extra bytes is allowed.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>See <a href="external-blocks.html#r-items.extern.attributes.link.kind-raw-dylib.size">items.extern.attributes.link.kind-raw-dylib.size</a> for an exception to this rule.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-items.extern.static.same-symbol"><a class="rule-link" href="#r-items.extern.static.same-symbol" title="items.extern.static.same-symbol"><span>[items<wbr>.extern<wbr>.static<wbr>.same-symbol]</span></a>
+</div>
+
+<p>An extern static resolves to the same allocation as any other static with the same symbol.</p>
+<pre class="playground"><code class="language-rust edition2024">#[unsafe(no_mangle)]
+static mut COUNTER: u8 = 0;
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+unsafe extern "C" {
+    #[link_name = "COUNTER"]
+    static mut COUNTER_ALIAS: u8;
+}
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+fn main() {
+    unsafe {
+        COUNTER += 1;
+        COUNTER_ALIAS += 2;
+        // The two statics share one allocation.
+        assert!(COUNTER == COUNTER_ALIAS &amp;&amp; COUNTER == 3);
+        assert!(&amp;raw const COUNTER == &amp;raw const COUNTER_ALIAS);
+    }
+}</code></pre>
+<div class="rule" id="r-items.extern.static.allocations-disjoint"><a class="rule-link" href="#r-items.extern.static.allocations-disjoint" title="items.extern.static.allocations-disjoint"><span>[items<wbr>.extern<wbr>.static<wbr>.allocations-disjoint]</span></a>
+</div>
+
+<p>The allocation that an extern static resolves to does not include the bytes of any static with a different symbol, even when the linker places the statics in the same section.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>A pointer to one allocation can’t be used, via offsetting, to access bytes in a different allocation. Since statics with different symbols have different allocations, you can’t use a pointer derived from one static to access the bytes of another static that has a different symbol.</p>
+<p>In particular, an extern static that marks the start of a linker section cannot be used to access statics with different symbols placed in that section.</p>
+</blockquote>
+</div>
+
+<pre class="playground"><code class="language-rust standalone_crate edition2024">// Bytes placed in a section without a static may be read through the
+// section's start symbol.
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+// Three bytes placed in a section named `entries`.
+<span class="boring">#[cfg(target_os = "linux")]
+</span>core::arch::global_asm!(
+    ".pushsection entries,\"aR\"", // `R` is like `#[used]`.
+    ".byte 1, 2, 3",
+    ".popsection",
+);
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+<span class="boring">#[cfg(target_os = "linux")]
+</span>unsafe extern "C" {
+    // On ELF targets, the linker defines these symbols at the start
+    // and the end of the `entries` section.
+    static __start_entries: [u8; 0];
+    static __stop_entries: [u8; 0];
+}
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+fn main() {
+<span class="boring">#[cfg(target_os = "linux")] {
+</span>    let start = &amp;raw const __start_entries as *const u8;
+    let len = (&amp;raw const __stop_entries).addr() - start.addr();
+    // The bytes of the section belong to no static, so they are part
+    // of the allocation that `__start_entries` resolves to.
+    let entries = unsafe { core::slice::from_raw_parts(start, len) };
+    assert_eq!(entries, &amp;[1, 2, 3]);
+<span class="boring">}
+</span>}</code></pre>
+<pre class="playground"><code class="language-rust standalone_crate edition2024">// A static placed in a section is an allocation of its own, which the
+// section's start symbol cannot be used to read.
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+// A static placed in a section named `entries`.
+<span class="boring">#[cfg(target_os = "linux")]
+</span>#[used]
+#[unsafe(link_section = "entries")]
+static ENTRY: [u8; 3] = [1, 2, 3];
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+<span class="boring">#[cfg(target_os = "linux")]
+</span>unsafe extern "C" {
+    // On ELF targets, the linker defines these symbols at the start
+    // and the end of the `entries` section.
+    static __start_entries: [u8; 0];
+    static __stop_entries: [u8; 0];
+}
+   [식별자](../identifiers.md) `:` [_타입_](../types.md#type-expressions)
+fn main() {
+<span class="boring">#[cfg(target_os = "linux")] {
+</span>    let start = &amp;raw const __start_entries as *const u8;
+    let stop = &amp;raw const __stop_entries as *const u8;
+    // The section holds exactly the bytes of `ENTRY`.
+    assert_eq!(stop.addr() - start.addr(), 3);
+    assert_eq!(start.addr(), (&amp;raw const ENTRY).addr());
+    // But those bytes are the allocation of `ENTRY`, not of
+    // `__start_entries`, so reading them through `start` is undefined
+    // behavior.
+    //let x = unsafe { *start }; // UB.
+<span class="boring">}
+</span>}</code></pre>
+<div class="rule" id="r-items.extern.static.decentralized-registration"><a class="rule-link" href="#r-items.extern.static.decentralized-registration" title="items.extern.static.decentralized-registration"><span>[items<wbr>.extern<wbr>.static<wbr>.decentralized-registration]</span></a>
+</div>
+
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<h3 id="decentralized-registration"><a class="header" href="#decentralized-registration">Decentralized registration</a></h3>
+<p>Sometimes it’s useful for multiple crates (or external compilation units) to be able to each add entries at link time to a single table that can be iterated over at runtime. This can be used, e.g., for registering handlers. It can be done without allocation, without code before <code>main</code>, and with <code>no_std</code>.</p>
+<p>We’ll describe how to do this <em>decentralized registration</em> pattern soundly, using the guarantees provided in this section; then we’ll show an optimized form that requires fewer bytes per entry, avoids the overhead of relocation records, and allows the memory pages used for the table to be marked as read-only, which lets them be shared across processes.</p>
+<h4 id="basic-form-using-pointers-as-entries"><a class="header" href="#basic-form-using-pointers-as-entries">Basic form using pointers as entries</a></h4>
+<p>In the code below, each <code>register!</code> call adds a function pointer to the <code>handlers</code> section; <code>handlers()</code> returns the resulting table as a slice.</p>
+<pre class="playground"><code class="language-rust standalone_crate edition2024">// This form works on 64-bit ELF targets.
+#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+mod registry {
+    macro_rules! register {
+        ($f:path) =&gt; {
+            core::arch::global_asm!(
+                // `aw`: Allocated and writable. The memory must be
+                //       writable since the pointer is filled in by a
+                //       relocation when the program is loaded.
+                //  `R`: Retained. This causes the linker to keep the
+                //       entry even when nothing refers to it.
+                ".pushsection handlers,\"awR\"",
+                ".balign 8",
+                ".8byte {f}", // An 8-byte entry for 64-bit targets.
+                ".popsection",
+                f = sym $f,
+            );
+        };
+    }
+
+    mod a { // This could be in a different crate.
+        pub extern "C" fn handler() -&gt; u8 { 1 }
+        register!(handler);
+    }
+
+    mod b { // This could be in a different crate.
+        pub extern "C" fn handler() -&gt; u8 { 2 }
+        register!(handler);
+    }
+
+    pub type Handler = extern "C" fn() -&gt; u8;
+
+    unsafe extern "C" {
+        // On ELF targets, the linker defines these symbols at the
+        // start and the end of the `handlers` section.
+        static __start_handlers: [Handler; 0];
+        static __stop_handlers: [Handler; 0];
+    }
+
+    pub fn handlers() -&gt; &amp;'static [Handler] {
+<span class="boring">        use core::slice;
+</span>        let start = (&amp;raw const __start_handlers).cast::&lt;Handler&gt;();
+        let len = ((&amp;raw const __stop_handlers).addr() - start.addr())
+            / size_of::&lt;Handler&gt;();
+        // SAFETY: The entries belong to no static, so they are part
+        // of the allocation to which `__start_handlers` resolves.
+        unsafe { slice::from_raw_parts(start, len) }
+    }
+}
+
+fn main() {
+<span class="boring">#[cfg(all(target_os = "linux", target_pointer_width = "64"))] {
+</span>    let sum: u8 = registry::handlers().iter().map(|f| f()).sum();
+    assert_eq!(sum, 3);
+<span class="boring">}
+</span>}</code></pre>
+<p>In this form, the memory for the table must be read-write, as the entries are filled in by a relocation when the program is loaded. And, in a shared library or position-independent executable, each entry requires a relocation record (24 bytes in a 64-bit ELF file).</p>
+<h4 id="optimized-form-using-place-relative-offsets"><a class="header" href="#optimized-form-using-place-relative-offsets">Optimized form using place-relative offsets</a></h4>
+<p>To avoid this overhead and allow the memory pages for the table to be marked read-only, we can instead have each entry hold a 32-bit <em>place-relative offset</em>. This offset is the distance from the entry to the handler.</p>
+<p>In this form, each entry takes just 4 bytes on all platforms. (By contrast, each entry in the basic form can take up to 32 bytes.) As an added benefit, with this form, the assembler directives do not depend on the pointer width.</p>
+<p>This requires only that the function lie within 2 GiB of the table.</p>
+<pre class="playground"><code class="language-rust standalone_crate edition2024">// This form works on ELF targets regardless of the pointer width.
+#[cfg(target_os = "linux")]
+mod registry {
+    macro_rules! register {
+        ($f:path) =&gt; {
+            core::arch::global_asm!(
+                // Since the entries don't need to be filled in when
+                // the program is loaded, the memory can be read-only.
+                ".pushsection handlers,\"aR\"",
+                ".balign 4",
+                ".4byte {f} - .", // Offset from the entry to the handler.
+                ".popsection",
+                f = sym $f,
+            );
+        };
+    }
+
+<span class="boring">    mod a { // This could be in a different crate.
+</span><span class="boring">        pub extern "C" fn handler() -&gt; u8 { 1 }
+</span><span class="boring">        register!(handler);
+</span><span class="boring">    }
+</span><span class="boring">    
+</span><span class="boring">    mod b { // This could be in a different crate.
+</span><span class="boring">        pub extern "C" fn handler() -&gt; u8 { 2 }
+</span><span class="boring">        register!(handler);
+</span><span class="boring">    }
+</span><span class="boring">    
+</span>    unsafe extern "C" {
+        static __start_handlers: [i32; 0];
+        static __stop_handlers: [i32; 0];
+    }
+
+    pub type Handler = extern "C" fn() -&gt; u8;
+
+    pub fn handlers() -&gt; impl Iterator&lt;Item = Handler&gt; {
+<span class="boring">        use core::{mem, slice};
+</span>        let start = (&amp;raw const __start_handlers).cast::&lt;i32&gt;();
+        let len = ((&amp;raw const __stop_handlers).addr() - start.addr())
+            / size_of::&lt;i32&gt;();
+        let offsets = unsafe { slice::from_raw_parts(start, len) };
+        offsets.iter().map(|entry| {
+            // The address of the function is the address of the entry
+            // plus the offset stored in the entry.
+            let addr = (entry as *const i32)
+                .addr().wrapping_add_signed(*entry as isize);
+            unsafe { mem::transmute::&lt;usize, Handler&gt;(addr) }
+        })
+    }
+}
+
+fn main() {
+<span class="boring">#[cfg(target_os = "linux")] {
+</span>    let sum: u8 = registry::handlers().map(|f| f()).sum();
+    assert_eq!(sum, 3);
+<span class="boring">}
+</span>}</code></pre>
+<p>For shared libraries and position-independent executables, the size saved per entry is the pointer and its relocation record, less the 4-byte offset: 28 bytes on 64-bit targets (an 8-byte pointer and a 24-byte record), and 8 bytes on 32-bit targets, or 12 on those whose relocation records carry an explicit addend, such as PowerPC and RISC-V.</p>
+<p>Which form should you use? As long as the functions can lie within 2 GiB of the table and you don’t need the entries to be pointers, prefer the optimized form.</p>
+</blockquote>
+</div>
+
 <div class="rule" id="r-items.extern.abi"><a class="rule-link" href="#r-items.extern.abi" title="items.extern.abi"><span>[items<wbr>.extern<wbr>.abi]</span></a>
 </div>
 
@@ -1276,6 +1515,10 @@ unsafe extern {
 </div>
 
 <p><code>raw-dylib</code> 은 Windows에서만 지원됩니다. 다른 플랫폼을 타겟으로 할 때 사용하면 컴파일러 오류가 발생합니다.</p>
+<div class="rule" id="r-items.extern.attributes.link.kind-raw-dylib.size"><a class="rule-link" href="#r-items.extern.attributes.link.kind-raw-dylib.size" title="items.extern.attributes.link.kind-raw-dylib.size"><span>[items<wbr>.extern<wbr>.attributes<wbr>.link<wbr>.kind-raw-dylib<wbr>.size]</span></a>
+</div>
+
+<p>Unlike other extern statics, a <code>raw-dylib</code> static must resolve to an allocation whose size is exactly that of the type it is declared with (see <a href="../behavior-considered-undefined.html#r-undefined.extern-static-raw-dylib">undefined.extern-static-raw-dylib</a>).</p>
 <div class="rule" id="r-items.extern.attributes.link.import_name_type"><a class="rule-link" href="#r-items.extern.attributes.link.import_name_type" title="items.extern.attributes.link.import_name_type"><span>[items<wbr>.extern<wbr>.attributes<wbr>.link<wbr>.import_name_type]</span></a>
 </div>
 
