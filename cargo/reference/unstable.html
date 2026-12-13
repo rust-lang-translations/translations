@@ -97,7 +97,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-86f5ca8e.js";
+            window.path_to_searchindex_js = "../searchindex-a73799d5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-d4808052.js"></script>
@@ -315,6 +315,7 @@ build-std = ["core", "alloc"]
 <li><a href="#sbom">sbom</a> — Generates SBOM pre-cursor files for compiled artifacts</li>
 <li><a href="#feature-unification">feature-unification</a> — Enable new feature unification modes in workspaces</li>
 <li><a href="#lockfile-publish-time">lockfile-publish-time</a> — Limit resolver to packages older than the specified time</li>
+<li><a href="#version-availability">version-availability</a> — Consider availability during version selection.</li>
 </ul>
 </li>
 <li>Output behavior
@@ -342,7 +343,7 @@ build-std = ["core", "alloc"]
 <li><a href="#fine-grain-locking">fine-grain-locking</a> — Use fine grain locking instead of locking the entire build cache</li>
 <li><a href="#json-target-spec">json-target-spec</a> — Allows the use of <code>.json</code> custom target specs.</li>
 <li><a href="#hint-msrv">hint-msrv</a> — Allows Cargo to set <code>-Zhint-msrv</code></li>
-<li><a href="#mem-stats">mem-stats</a> — Reports peak memory usage per build unit in <code>--timings</code>.</li>
+<li><a href="#shared-object-storage">shared-object-storage</a> — Deduplicates build artifacts between workspaces</li>
 </ul>
 </li>
 <li>rustdoc
@@ -417,6 +418,39 @@ disallowed by <code>-Zallow-features=</code>, and allowed with
 to any Rust tools that cargo ends up calling (like <code>rustc</code> or
 <code>rustdoc</code>). Thus, if you run <code>cargo -Zallow-features=</code>, no unstable
 Cargo <em>or</em> Rust features can be used.</p>
+<h2 id="version-availability"><a class="header" href="#version-availability">version-availability</a></h2>
+<ul>
+<li>Tracking Issue: <a href="https://github.com/rust-lang/cargo/issues/17821">#17821</a></li>
+<li>RFC: <a href="https://rust-lang.github.io/rfcs/4016-registry-crate-unavailability.html">#4016</a></li>
+</ul>
+<p>The <code>-Z version-availability</code> flag considers the <code>availability</code> field for index entries.
+Any value for this field besides <code>available</code> or unset will be treated as unavailable.
+Unavailable versions are skipped during resolution. Resolution fails if no available
+version satisfies the requirement, or an unavailable version is pinned in a <code>Cargo.lock</code>.</p>
+<h3 id="added-to-registry-index"><a class="header" href="#added-to-registry-index">Added to Registry Index</a></h3>
+<h4 id="unavailable-versions"><a class="header" href="#unavailable-versions">Unavailable versions</a></h4>
+<p>A registry may withhold a package version by setting the <code>availability</code> field
+in its index entry to a value besides <code>available</code> and also setting <code>"yanked": true</code>,
+so that tools unaware of <code>availability</code> avoid the version. Yanking a package directly
+does not change the value of <code>availability</code>.</p>
+<p>An unavailable package version’s <code>.crate</code> file is not served. The endpoint should
+respond 404 and serve a body explaining the status and linking to a webpage about
+the crate’s status and/or registry policies. The body should not not name an
+alternative  download location.</p>
+<p>When a period of unavailability ends, the registry restores the author’s requested
+yank state. A yank or unyank requested while the package version is unavailable
+is recorded and takes effect on release.</p>
+<p>The value of <code>pubtime</code> is not impacted by changes to the <code>availability</code> field.</p>
+<h3 id="added-to-dependency-resolution"><a class="header" href="#added-to-dependency-resolution">Added to Dependency Resolution</a></h3>
+<h4 id="unavailable-versions-1"><a class="header" href="#unavailable-versions-1">Unavailable versions</a></h4>
+<p>Unavailable versions are those that a registry has marked as
+not accessible for usage. When the resolver is building the graph, it will
+ignore all unavailable versions, including those that already exist
+in the <code>Cargo.lock</code> file, and report an error if no other
+version satisfies the requirement.</p>
+<h3 id="edit-to-index-format--json-schema"><a class="header" href="#edit-to-index-format--json-schema">Edit to Index Format / JSON Schema</a></h3>
+<p>The JSON objects should not be modified after they are added, except for the
+<code>yanked</code> and <code>availability</code> fields, whose value may change at any time.</p>
 <h2 id="no-index-update"><a class="header" href="#no-index-update">no-index-update</a></h2>
 <ul>
 <li>Original Issue: <a href="https://github.com/rust-lang/cargo/issues/3479">#3479</a></li>
@@ -1500,12 +1534,13 @@ to run with <code>gitoxide</code> with the <code>-Zgitoxide=operation[,operation
 </ul>
 <p>With the ‘git’ unstable feature, both <code>gitoxide</code> and <code>git2</code> will perform shallow fetches of the crate
 index and git dependencies.</p>
-<p>While <code>-Zgit</code> enables all currently implemented features, one can individually select when to perform
-shallow fetches with the <code>-Zgit=operation[,operationN]</code> syntax.</p>
+<p>While <code>-Zgit</code> enables all currently implemented features, one can individually select
+operations with the <code>-Zgit=operation[,operationN]</code> syntax.</p>
 <p>Valid operations are the following:</p>
 <ul>
 <li><code>shallow-index</code> - perform a shallow clone of the index.</li>
 <li><code>shallow-deps</code> - perform a shallow clone of git dependencies.</li>
+<li><code>checkout</code> - check out git dependencies with the <code>git</code> CLI</li>
 </ul>
 <p><strong>Details on shallow clones</strong></p>
 <ul>
@@ -1886,14 +1921,6 @@ to produce timings of individual compilation sections, which will be then displa
 HTML/JSON output.</p>
 <pre><code class="language-console">cargo +nightly -Zsection-timings build --timings
 </code></pre>
-<h2 id="mem-stats"><a class="header" href="#mem-stats">mem-stats</a></h2>
-<p>Adds a “Peak memory usage per unit” table to the <code>cargo build --timings</code> report,
-showing the peak resident set size of each build unit’s process (<code>rustc</code>,
-<code>rustdoc</code>, and build scripts).</p>
-<pre><code class="language-console">cargo +nightly -Zmem-stats build --timings
-</code></pre>
-<p>Peak memory is measured on Unix (<code>wait4</code>’s <code>ru_maxrss</code>) and Windows
-(<code>GetProcessMemoryInfo</code>); the table is omitted on other platforms.</p>
 <h2 id="build-analysis"><a class="header" href="#build-analysis">Build analysis</a></h2>
 <ul>
 <li>Original Issue: <a href="https://github.com/rust-lang/rust-project-goals/pull/332">rust-lang/rust-project-goals#332</a></li>
@@ -1971,6 +1998,20 @@ option:</p>
 <pre><code class="language-toml">[unstable]
 hint-msrv = true
 </code></pre>
+<h2 id="shared-object-storage"><a class="header" href="#shared-object-storage">shared-object-storage</a></h2>
+<ul>
+<li>Tracking Issue: <a href="https://github.com/rust-lang/cargo/issues/17453">rust-lang/cargo#17453</a></li>
+</ul>
+<p>Enables Cargo to automatically deduplicate files across build units and workspaces by hardlink/<a href="https://btrfs.readthedocs.io/en/latest/Reflink.html">reflinking</a>
+against a shared content addressable object storage located in <code>~/.cargo/storage</code>.</p>
+<p>You can set this via your global <code>~/.cargo/config.toml</code>, and nightly Cargo will
+automatically use it, while stable Cargo will silently ignore the unstable
+option:</p>
+<pre><code class="language-toml">[unstable]
+shared-object-storage = true
+</code></pre>
+<p>Note that some configuration options can improve or degrade the storage reduction rate.
+A notable example of this <a href="profiles.html#trim-paths"><code>profile.trim-paths</code></a> which helps by reducing the number of absolute paths in compiler outputs making more deduplication possible.</p>
 <h2 id="builtin-dependencies"><a class="header" href="#builtin-dependencies">builtin-dependencies</a></h2>
 <ul>
 <li>Tracking Issue: <a href="https://github.com/rust-lang/cargo/issues/16960">rust-lang/cargo#16960</a></li>
@@ -2261,6 +2302,9 @@ See <a href="https://github.com/rust-lang/cargo/pull/17333">https://github.com/r
 <p>The <code>trim-paths</code> profile option was stabilized in Rust 1.101.
 See the <a href="profiles.html#trim-paths"><code>trim-paths</code> profile setting</a>
 for more information.</p>
+<h2 id="mem-stats"><a class="header" href="#mem-stats">mem-stats</a></h2>
+<p>Reporting peak memory usage in <code>--timings</code> HTML output was stabilized in Rust 1.103.
+See <a href="timings.html#reading-the-graphs">the timings doc</a> for more information.</p>
 
                     </main>
 
