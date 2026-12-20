@@ -93,10 +93,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-36666eee.js";
+            window.path_to_searchindex_js = "searchindex-66d27584.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-c0bab678.js"></script>
+        <script src="toc-de34d1ee.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -5604,6 +5604,7 @@ host tools.</p>
 <tr><td><a href="#wasm-unknown-emscripten"><code>wasm64-unknown-emscripten</code></a></td><td style="text-align: center">✓</td><td style="text-align: center">WebAssembly with Memory64 via Emscripten</td><td></td></tr>
 <tr><td><a href="#wasm64-unknown-unknown"><code>wasm64-unknown-unknown</code></a></td><td style="text-align: center">?</td><td style="text-align: center"></td><td>WebAssembly</td></tr>
 <tr><td><a href="#wasm32-wali-linux-"><code>wasm32-wali-linux-musl</code></a></td><td style="text-align: center">?</td><td style="text-align: center"></td><td>WebAssembly with <a href="https://github.com/arjunr2/WALI">WALI</a></td></tr>
+<tr><td><a href="#wasm32-webp2"><code>wasm32-webp2</code></a></td><td style="text-align: center">✓</td><td style="text-align: center"></td><td>WebAssembly on the Web</td></tr>
 <tr><td><a href="#-apple-tvos"><code>x86_64-apple-tvos</code></a></td><td style="text-align: center">✓</td><td style="text-align: center"></td><td>x86 64-bit tvOS</td></tr>
 <tr><td><a href="#-apple-watchos"><code>x86_64-apple-watchos-sim</code></a></td><td style="text-align: center">✓</td><td style="text-align: center"></td><td>x86 64-bit Apple WatchOS simulator</td></tr>
 <tr><td><a href="#-lynxos178-"><code>x86_64-lynx-lynxos178</code></a></td><td style="text-align: center"></td><td style="text-align: center"></td><td>x86_64 LynxOS-178</td></tr>
@@ -15280,6 +15281,87 @@ this target, you will either need to build Rust with the target enabled (see
 <h2 id="cross-compilation-toolchains-and-c-code-49"><a class="header" href="#cross-compilation-toolchains-and-c-code-49">Cross-compilation toolchains and C code</a></h2>
 <p>Most fully featured C code is compilable with the WALI toolchain – examples can be seen in the repo.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="wasm32-webp2"><a class="header" href="#wasm32-webp2"><code>wasm32-webp2</code></a></h1>
+<p><strong>Tier: 3</strong></p>
+<p>A target that compiles to a WebAssembly component which is intended to be run in
+a web browser.</p>
+<p>The <code>wasm32-webp2</code> target is, currently, an experimental effort towards having
+an official Rust target which can be used to target web browsers and the web in
+general. This target creates WebAssembly components in the same manner as the
+<code>wasm32-wasip{2,3}</code> targets, for example, but the component generated imports
+web APIs instead of WASI APIs. This target is an effort in conjunction with
+colleagues from Firefox working on implementing (currently) experimental support
+for components in a web browser. The long-term vision for this target is that
+components created here can be directly loaded into a browser without any JS
+glue code needed.</p>
+<h2 id="target-maintainers-119"><a class="header" href="#target-maintainers-119">Target maintainers</a></h2>
+<p><a href="https://github.com/alexcrichton">@alexcrichton</a></p>
+<h2 id="requirements-111"><a class="header" href="#requirements-111">Requirements</a></h2>
+<p>This target requires the LLVM WebAssembly backend, the <code>wasm-ld</code> linker from
+LLVM, and the wasi-sdk distribution of wasi-libc compiled for the <code>wasm32-webp2</code>
+target as well. This target does not support <code>rustc</code> itself and must be
+cross-compiled from some other host. This target supports the standard library,
+but much of it is stubbed out to return errors such as spawning a thread,
+opening a file, or creating a TCP socket. Basic functionality such as getting
+randomness and getting the current time work, however. The default allocator for
+this target is the implementation of <code>malloc</code> in wasi-libc itself.</p>
+<p>This target depends on wasi-libc compiled for the <code>wasm32-webp2</code> target. This
+means that it can interoperate with C code compiled for <code>wasm32-webp2</code> as well,
+and additionally supports the POSIX-style interfaces that wasi-libc supports.</p>
+<p>This target produces a WebAssembly component via the <code>wasm-component-ld</code> linker.</p>
+<h2 id="building-the-target-75"><a class="header" href="#building-the-target-75">Building the target</a></h2>
+<p>Building this Rust target requires adding <code>wasm32-webp2</code> to <code>bootstrap.toml</code> and
+ensuring that the WebAssembly backend of LLVM is enabled. Once the target is
+built, however, you’ll need to additionally make sure you’re able to acquire a
+build of wasi-sdk with the <code>wasm32-webp2</code> target. As of the time of this
+writing, 2026-11-13, wasi-sdk-35 is not yet released which will be the first
+release with <code>wasm32-webp2</code> as a target. Until that happens you’ll need to build
+wasi-sdk from source.</p>
+<p>Once the Rust target is built, you can produce a component with:</p>
+<pre><code class="language-console">$ ./build/$host/stage1/bin/rustc foo.rs \
+    --target wasm32-webp2 \
+    -C linker=$WASI_SDK_PATH/bin/clang
+</code></pre>
+<p>where <code>$WASI_SDK_PATH</code> points to wasi-sdk-35 or later. The final output
+component can be inspected with <code>wasm-tools</code> for example to see that it imports
+web and JS APIs:</p>
+<pre><code class="language-console">$ wasm-tools component wit foo.wasm
+package root:component;
+
+world root {
+  import wasm:js/global;
+  @external-id("wasm:js/global/console")
+  import wasm:js/console;
+}
+...
+</code></pre>
+<h2 id="building-rust-programs-89"><a class="header" href="#building-rust-programs-89">Building Rust programs</a></h2>
+<p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
+this target, you will either need to build Rust with the target enabled (see
+“Building the target” above), or build your own copy of <code>std</code> by using
+<code>build-std</code> or similar. When using <code>build-std</code> you’ll need to ensure that you
+have wasi-sdk-35 or later as mentioned above, and you’ll additionally need to
+configure <code>-Clinker</code> to point to the <code>clang</code> binary.</p>
+<h2 id="testing-91"><a class="header" href="#testing-91">Testing</a></h2>
+<p>There is currently no smooth path to testing these binaries at this time. The
+binaries are intended to be loaded into a web browsers, and Firefox has not yet
+shipped experimental support for components. In the future as this target
+evolves it’s expected that this testing story will be smoothed out over time.</p>
+<h2 id="cross-compilation-toolchains-and-c-code-50"><a class="header" href="#cross-compilation-toolchains-and-c-code-50">Cross-compilation toolchains and C code</a></h2>
+<p>This target supports interoperating with C that is compiled with wasi-sdk. The C
+code must be compiled with the <code>wasm32-webp2</code> target.</p>
+<h2 id="conditionally-compiling-code-6"><a class="header" href="#conditionally-compiling-code-6">Conditionally compiling code</a></h2>
+<p>It’s recommended to conditionally compile code for this target with:</p>
+<pre><code class="language-text">#[cfg(target_os = "web")]
+</code></pre>
+<p>or</p>
+<pre><code class="language-text">#[cfg(all(target_os = "web", target_env = "p2"))]
+</code></pre>
+<h2 id="enabled-webassembly-features-6"><a class="header" href="#enabled-webassembly-features-6">Enabled WebAssembly features</a></h2>
+<p>The default set of WebAssembly features enabled for compilation is currently the
+same as <a href="#wasm32-unknown-unknown"><code>wasm32-unknown-unknown</code></a>. See the
+documentation there for more information.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="wasm32-unknown-unknown"><a class="header" href="#wasm32-unknown-unknown"><code>wasm32-unknown-unknown</code></a></h1>
 <p><strong>Tier: 2</strong></p>
 <p>The <code>wasm32-unknown-unknown</code> target is a WebAssembly compilation target which
@@ -15304,13 +15386,13 @@ hash maps are not randomized like they are on other platforms.</p>
 too) is the <a href="https://github.com/rustwasm/wasm-bindgen"><code>wasm-bindgen</code> project</a>
 which facilitates Rust code interoperating with JavaScript code. Note, though,
 that not all uses of <code>wasm32-unknown-unknown</code> are using JavaScript and the web.</p>
-<h2 id="target-maintainers-119"><a class="header" href="#target-maintainers-119">Target maintainers</a></h2>
+<h2 id="target-maintainers-120"><a class="header" href="#target-maintainers-120">Target maintainers</a></h2>
 <p>When this target was added to the compiler, platform-specific documentation here
 was not maintained at that time. This means that the list below is not
 exhaustive, and there are more interested parties in this target. That being
 said, those interested in maintaining this target are:</p>
 <p><a href="https://github.com/alexcrichton">@alexcrichton</a></p>
-<h2 id="requirements-111"><a class="header" href="#requirements-111">Requirements</a></h2>
+<h2 id="requirements-112"><a class="header" href="#requirements-112">Requirements</a></h2>
 <p>This target is cross-compiled. The target includes support for <code>std</code> itself,
 but as mentioned above many pieces of functionality that require an operating
 system do not work and will return errors.</p>
@@ -15328,7 +15410,7 @@ must be either chosen or reimplemented.</li>
 <p>This target has no build requirements beyond what’s in-tree in the Rust
 repository. Linking binaries requires LLD to be enabled for the <code>wasm-ld</code>
 driver. This target uses the <code>dlmalloc</code> crate as the default global allocator.</p>
-<h2 id="building-the-target-75"><a class="header" href="#building-the-target-75">Building the target</a></h2>
+<h2 id="building-the-target-76"><a class="header" href="#building-the-target-76">Building the target</a></h2>
 <p>Building this target can be done by:</p>
 <ul>
 <li>Configure the <code>wasm32-unknown-unknown</code> target to get built.</li>
@@ -15337,7 +15419,7 @@ driver. This target uses the <code>dlmalloc</code> crate as the default global a
 </ul>
 <p>These are all controlled through <code>bootstrap.toml</code> options. It should be possible
 to build this target on any platform.</p>
-<h2 id="building-rust-programs-89"><a class="header" href="#building-rust-programs-89">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-90"><a class="header" href="#building-rust-programs-90">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add wasm32-unknown-unknown
 </code></pre>
@@ -15347,18 +15429,18 @@ $ file foo.wasm
 </code></pre>
 <h2 id="cross-compilation-24"><a class="header" href="#cross-compilation-24">Cross-compilation</a></h2>
 <p>This target can be cross-compiled from any host.</p>
-<h2 id="testing-91"><a class="header" href="#testing-91">Testing</a></h2>
+<h2 id="testing-92"><a class="header" href="#testing-92">Testing</a></h2>
 <p>This target is not tested in CI for the rust-lang/rust repository. Many tests
 must be disabled to run on this target and failures are non-obvious because
 <code>println!</code> doesn’t work in the standard library. It’s recommended to test the
 <code>wasm32-wasip1</code> target instead for WebAssembly compatibility.</p>
-<h2 id="conditionally-compiling-code-6"><a class="header" href="#conditionally-compiling-code-6">Conditionally compiling code</a></h2>
+<h2 id="conditionally-compiling-code-7"><a class="header" href="#conditionally-compiling-code-7">Conditionally compiling code</a></h2>
 <p>It’s recommended to conditionally compile code for this target with:</p>
 <pre><code class="language-text">#[cfg(all(target_family = "wasm", target_os = "unknown"))]
 </code></pre>
 <p>Note that there is no way to tell via <code>#[cfg]</code> whether code will be running on
 the web or not.</p>
-<h2 id="enabled-webassembly-features-6"><a class="header" href="#enabled-webassembly-features-6">Enabled WebAssembly features</a></h2>
+<h2 id="enabled-webassembly-features-7"><a class="header" href="#enabled-webassembly-features-7">Enabled WebAssembly features</a></h2>
 <p>WebAssembly is an evolving standard which adds new features such as new
 instructions over time. This target’s default set of supported WebAssembly
 features will additionally change over time. The <code>wasm32-unknown-unknown</code> target
@@ -15509,19 +15591,19 @@ linked.</p>
 <li>Enabling the <a href="https://github.com/WebAssembly/mutable-global">Import/Export of Mutable Globals</a> proposal (i.e. the <code>+mutable-globals</code> LLVM target feature flag)</li>
 <li>Not compiling the <code>std</code> library at all, rather than compiling it with stubs.</li>
 </ul>
-<h2 id="target-maintainers-120"><a class="header" href="#target-maintainers-120">Target maintainers</a></h2>
+<h2 id="target-maintainers-121"><a class="header" href="#target-maintainers-121">Target maintainers</a></h2>
 <p><a href="https://github.com/alexcrichton">@alexcrichton</a>
 <a href="https://github.com/graydon">@graydon</a></p>
-<h2 id="requirements-112"><a class="header" href="#requirements-112">Requirements</a></h2>
+<h2 id="requirements-113"><a class="header" href="#requirements-113">Requirements</a></h2>
 <p>This target is cross-compiled. It does not support <code>std</code>, only <code>core</code> and <code>alloc</code>. Since it imports nothing from its environment, any <code>std</code> parts that use OS facilities would be stubbed out with functions-that-fail anyways, and the experience of working with the stub <code>std</code> in the <code>wasm32-unknown-unknown</code> target was deemed not something worth repeating here.</p>
 <p>Everything else about this target’s requirements, building, usage and testing is the same as what’s described in the <a href="#wasm32-unknown-unknown"><code>wasm32-unknown-unknown</code> document</a>, just using the target string <code>wasm32v1-none</code> in place of <code>wasm32-unknown-unknown</code>.</p>
-<h2 id="conditionally-compiling-code-7"><a class="header" href="#conditionally-compiling-code-7">Conditionally compiling code</a></h2>
+<h2 id="conditionally-compiling-code-8"><a class="header" href="#conditionally-compiling-code-8">Conditionally compiling code</a></h2>
 <p>It’s recommended to conditionally compile code for this target with:</p>
 <pre><code class="language-text">#[cfg(all(target_family = "wasm", target_os = "none"))]
 </code></pre>
 <p>Note that there is no way to tell via <code>#[cfg]</code> whether code will be running on
 the web or not.</p>
-<h2 id="enabled-webassembly-features-7"><a class="header" href="#enabled-webassembly-features-7">Enabled WebAssembly features</a></h2>
+<h2 id="enabled-webassembly-features-8"><a class="header" href="#enabled-webassembly-features-8">Enabled WebAssembly features</a></h2>
 <p>As noted above, <em>no WebAssembly proposals past 1.0</em> are enabled on this target by default. Indeed, the entire point of this target is to have a way to compile for a stable “no post-1.0 proposals” subset of WebAssembly <em>on stable Rust</em>.</p>
 <p>The <a href="https://www.w3.org/TR/wasm-core-1/">W3C WebAssembly Core 1.0 spec</a> was adopted as a W3C recommendation in December 2019, and includes exactly one “post-MVP” proposal: the <a href="https://github.com/WebAssembly/mutable-global">Import/Export of Mutable Globals</a> proposal.</p>
 <p>All subsequent proposals are <em>disabled</em> on this target by default, though they can be individually enabled by passing LLVM target-feature flags.</p>
@@ -15583,9 +15665,9 @@ using <code>-Cpanic=unwind</code> see the <a href="#unwinding-2">documentation o
 <p><strong>Tier: 3</strong></p>
 <p>WebAssembly target which uses 64-bit memories, relying on the <a href="https://github.com/webassembly/memory64">memory64</a>
 WebAssembly proposal.</p>
-<h2 id="target-maintainers-121"><a class="header" href="#target-maintainers-121">Target maintainers</a></h2>
+<h2 id="target-maintainers-122"><a class="header" href="#target-maintainers-122">Target maintainers</a></h2>
 <p><a href="https://github.com/alexcrichton">@alexcrichton</a></p>
-<h2 id="requirements-113"><a class="header" href="#requirements-113">Requirements</a></h2>
+<h2 id="requirements-114"><a class="header" href="#requirements-114">Requirements</a></h2>
 <p>This target is cross-compiled. The target supports <code>std</code> in the same manner as
 the <code>wasm32-unknown-unknown</code> target which is to say that it comes with the
 standard library but many I/O functions such as <code>std::fs</code> and <code>std::net</code> will
@@ -15610,7 +15692,7 @@ of other merged wasm proposals such as (with their LLVM feature flags):</p>
 for its <code>"C"</code> ABI, which is likely to be the same as Clang’s
 <code>wasm32-unknown-unknown</code> largely.</p>
 <p>This target does not support <code>panic=unwind</code> at this time.</p>
-<h2 id="building-the-target-76"><a class="header" href="#building-the-target-76">Building the target</a></h2>
+<h2 id="building-the-target-77"><a class="header" href="#building-the-target-77">Building the target</a></h2>
 <p>You can build Rust with support for the target by adding it to the <code>target</code>
 list in <code>bootstrap.toml</code>, and the target also requires <code>lld</code> to be built to work.</p>
 <pre><code class="language-toml">[build]
@@ -15619,7 +15701,7 @@ target = ["wasm64-unknown-unknown"]
 [rust]
 lld = true
 </code></pre>
-<h2 id="building-rust-programs-90"><a class="header" href="#building-rust-programs-90">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-91"><a class="header" href="#building-rust-programs-91">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>std</code> by using
@@ -15629,11 +15711,11 @@ this target, you will either need to build Rust with the target enabled (see
 <li><code>cfg(target_arch = "wasm64")</code></li>
 <li><code>cfg(target_family = "wasm")</code></li>
 </ul>
-<h2 id="testing-92"><a class="header" href="#testing-92">Testing</a></h2>
+<h2 id="testing-93"><a class="header" href="#testing-93">Testing</a></h2>
 <p>Currently testing is not well supported for <code>wasm64-unknown-unknown</code> and the
 Rust project doesn’t run any tests for this target. Testing support sort of
 works but without <code>println!</code> it’s not the most exciting tests to run.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-50"><a class="header" href="#cross-compilation-toolchains-and-c-code-50">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-51"><a class="header" href="#cross-compilation-toolchains-and-c-code-51">Cross-compilation toolchains and C code</a></h2>
 <p>Compiling Rust code with C code for <code>wasm64-unknown-unknown</code> is theoretically
 possible, but there are no known toolchains to do this at this time. At the time
 of this writing there is no known “libc” for wasm that works with
@@ -15652,12 +15734,12 @@ effectively cannot be done.</p>
 <ul>
 <li><code>i686-pc-windows-gnu</code></li>
 </ul>
-<h2 id="target-maintainers-122"><a class="header" href="#target-maintainers-122">Target maintainers</a></h2>
+<h2 id="target-maintainers-123"><a class="header" href="#target-maintainers-123">Target maintainers</a></h2>
 <p><strong>⚠️ These targets do not have any maintainers and are not properly maintained. ⚠️</strong></p>
 <p>If you are using this target, consider signing up to become a target maintainer.
 See the target tier policy for details.
 Without maintainers, these targets may be demoted in the future.</p>
-<h2 id="requirements-114"><a class="header" href="#requirements-114">Requirements</a></h2>
+<h2 id="requirements-115"><a class="header" href="#requirements-115">Requirements</a></h2>
 <p>These targets support std and host tools.</p>
 <p>Unlike their MSVC counterparts, windows-gnu targets support cross-compilation and are free of all MSVC licensing implications.</p>
 <p>They follow Windows calling convention for <code>extern "C"</code>.</p>
@@ -15673,7 +15755,7 @@ Without maintainers, these targets may be demoted in the future.</p>
 </ul>
 <p>Using older tools (especially Binutils) may not work properly, due to the number of issues plaguing older versions of Binutils.
 The supported toolchain versions are subject to change.</p>
-<h2 id="building-rust-programs-91"><a class="header" href="#building-rust-programs-91">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-92"><a class="header" href="#building-rust-programs-92">Building Rust programs</a></h2>
 <p>Rust does ship a pre-compiled std library for those targets.
 That means one can easily compile and cross-compile for those targets from other hosts if C proper toolchain is installed.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -15696,30 +15778,30 @@ GCC/Binutils.</p>
 <ul>
 <li><code>arm64ec-pc-windows-gnullvm</code></li>
 </ul>
-<h2 id="target-maintainers-123"><a class="header" href="#target-maintainers-123">Target maintainers</a></h2>
+<h2 id="target-maintainers-124"><a class="header" href="#target-maintainers-124">Target maintainers</a></h2>
 <p><a href="https://github.com/mati865">@mati865</a>
 <a href="https://github.com/thomcc">@thomcc</a>
 <a href="https://github.com/Master-Hash">@Master-Hash</a></p>
-<h2 id="requirements-115"><a class="header" href="#requirements-115">Requirements</a></h2>
+<h2 id="requirements-116"><a class="header" href="#requirements-116">Requirements</a></h2>
 <p>Building those targets requires an LLVM-based C toolchain, for example, <a href="https://github.com/mstorsjo/llvm-mingw">llvm-mingw</a> or <a href="https://www.msys2.org/docs/environments">MSYS2</a> with CLANG*
 environment, with static libunwind library available.</p>
 <p>Binaries for this target should be at least on par with <code>*-windows-gnu</code> in terms of requirements and functionality,
-except for implicit self-contained mode (explained in <a href="#building-rust-programs-92">the section below</a>).</p>
+except for implicit self-contained mode (explained in <a href="#building-rust-programs-93">the section below</a>).</p>
 <p>Those targets follow Windows calling convention for <code>extern "C"</code>.</p>
 <p>Like with any other Windows target, created binaries are in PE format.</p>
-<h2 id="building-the-target-77"><a class="header" href="#building-the-target-77">Building the target</a></h2>
+<h2 id="building-the-target-78"><a class="header" href="#building-the-target-78">Building the target</a></h2>
 <p>Both native and cross-compilation builds are supported and function similarly to other Rust targets.</p>
-<h2 id="building-rust-programs-92"><a class="header" href="#building-rust-programs-92">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-93"><a class="header" href="#building-rust-programs-93">Building Rust programs</a></h2>
 <p>Rust ships both std and host tools for those targets. That allows using them as both the host and the target.</p>
 <p>When used as the host and building pure Rust programs, no additional C toolchain is required.
 The only requirements are to install <code>rust-mingw</code> component and to set <code>rust-lld</code> as the linker.
 Otherwise, you will need to install the C toolchain mentioned previously.
 There is no automatic fallback to <code>rust-lld</code> when the C toolchain is missing yet, but it may be added in the future.</p>
-<h2 id="testing-93"><a class="header" href="#testing-93">Testing</a></h2>
+<h2 id="testing-94"><a class="header" href="#testing-94">Testing</a></h2>
 <p>Created binaries work fine on Windows and Linux with Wine using native hardware.
 Testing AArch64 on x86_64 is problematic, though, and requires launching a whole AArch64 system with QEMU.</p>
 <p>Most of the x86_64 testsuite does pass, but because it isn’t run on CI, different failures are expected over time.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-51"><a class="header" href="#cross-compilation-toolchains-and-c-code-51">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-52"><a class="header" href="#cross-compilation-toolchains-and-c-code-52">Cross-compilation toolchains and C code</a></h2>
 <p>Compatible C code can be built with Clang’s <code>aarch64-pc-windows-gnu</code>, <code>i686-pc-windows-gnullvm</code> and
 <code>x86_64-pc-windows-gnu</code> targets as long as LLVM-based C toolchains are used. Those include:</p>
 <ul>
@@ -15735,52 +15817,18 @@ Testing AArch64 on x86_64 is problematic, though, and requires launching a whole
 <li><code>i686-win7-windows-gnu</code></li>
 <li><code>x86_64-win7-windows-gnu</code></li>
 </ul>
-<h2 id="target-maintainers-124"><a class="header" href="#target-maintainers-124">Target maintainers</a></h2>
+<h2 id="target-maintainers-125"><a class="header" href="#target-maintainers-125">Target maintainers</a></h2>
 <p><a href="https://github.com/tbu-">@tbu-</a></p>
-<h2 id="requirements-116"><a class="header" href="#requirements-116">Requirements</a></h2>
+<h2 id="requirements-117"><a class="header" href="#requirements-117">Requirements</a></h2>
 <p>This target supports all of core, alloc, std and test. Host
 tools may also work, though those are not currently tested.</p>
-<p>Those targets follow Windows calling convention for extern “C”.</p>
-<p>Like any other Windows target, the created binaries are in PE format.</p>
-<h2 id="building-the-target-78"><a class="header" href="#building-the-target-78">Building the target</a></h2>
-<p>You can build Rust with support for the targets by adding it to the target list in bootstrap.toml:</p>
-<pre><code class="language-toml">[build]
-build-stage = 1
-target = ["x86_64-win7-windows-gnu"]
-</code></pre>
-<h2 id="building-rust-programs-93"><a class="header" href="#building-rust-programs-93">Building Rust programs</a></h2>
-<p>Rust does not ship pre-compiled artifacts for this target. To compile for this
-target, you will either need to build Rust with the target enabled (see
-“Building the target” above), or build your own copy by using <code>build-std</code> or
-similar.</p>
-<h2 id="testing-94"><a class="header" href="#testing-94">Testing</a></h2>
-<p>Created binaries work fine on Windows or Wine using native hardware. Remote
-testing is possible using the <code>remote-test-server</code> described <a href="https://rustc-dev-guide.rust-lang.org/tests/running.html#running-tests-on-a-remote-machine">here</a>.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-52"><a class="header" href="#cross-compilation-toolchains-and-c-code-52">Cross-compilation toolchains and C code</a></h2>
-<p>Compatible C code can be built with gcc’s <code>{i686,x86_64}-w64-mingw32-gcc</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="-win7-windows-msvc"><a class="header" href="#-win7-windows-msvc">*-win7-windows-msvc</a></h1>
-<p><strong>Tier: 3</strong></p>
-<p>Windows targets continuing support of Windows 7.</p>
-<p>Target triples:</p>
-<ul>
-<li><code>i686-win7-windows-msvc</code></li>
-<li><code>x86_64-win7-windows-msvc</code></li>
-</ul>
-<h2 id="target-maintainers-125"><a class="header" href="#target-maintainers-125">Target maintainers</a></h2>
-<p><a href="https://github.com/roblabla">@roblabla</a></p>
-<h2 id="requirements-117"><a class="header" href="#requirements-117">Requirements</a></h2>
-<p>This target supports all of core, alloc, std and test. This is automatically
-tested every night on private infrastructure hosted by the maintainer. Host
-tools may also work, though it is not guaranteed. Last known success built
-version of rustc with host tools (x86_64) is 1.91.0.</p>
 <p>Those targets follow Windows calling convention for extern “C”.</p>
 <p>Like any other Windows target, the created binaries are in PE format.</p>
 <h2 id="building-the-target-79"><a class="header" href="#building-the-target-79">Building the target</a></h2>
 <p>You can build Rust with support for the targets by adding it to the target list in bootstrap.toml:</p>
 <pre><code class="language-toml">[build]
 build-stage = 1
-target = ["x86_64-win7-windows-msvc"]
+target = ["x86_64-win7-windows-gnu"]
 </code></pre>
 <h2 id="building-rust-programs-94"><a class="header" href="#building-rust-programs-94">Building Rust programs</a></h2>
 <p>Rust does not ship pre-compiled artifacts for this target. To compile for this
@@ -15791,6 +15839,40 @@ similar.</p>
 <p>Created binaries work fine on Windows or Wine using native hardware. Remote
 testing is possible using the <code>remote-test-server</code> described <a href="https://rustc-dev-guide.rust-lang.org/tests/running.html#running-tests-on-a-remote-machine">here</a>.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-53"><a class="header" href="#cross-compilation-toolchains-and-c-code-53">Cross-compilation toolchains and C code</a></h2>
+<p>Compatible C code can be built with gcc’s <code>{i686,x86_64}-w64-mingw32-gcc</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="-win7-windows-msvc"><a class="header" href="#-win7-windows-msvc">*-win7-windows-msvc</a></h1>
+<p><strong>Tier: 3</strong></p>
+<p>Windows targets continuing support of Windows 7.</p>
+<p>Target triples:</p>
+<ul>
+<li><code>i686-win7-windows-msvc</code></li>
+<li><code>x86_64-win7-windows-msvc</code></li>
+</ul>
+<h2 id="target-maintainers-126"><a class="header" href="#target-maintainers-126">Target maintainers</a></h2>
+<p><a href="https://github.com/roblabla">@roblabla</a></p>
+<h2 id="requirements-118"><a class="header" href="#requirements-118">Requirements</a></h2>
+<p>This target supports all of core, alloc, std and test. This is automatically
+tested every night on private infrastructure hosted by the maintainer. Host
+tools may also work, though it is not guaranteed. Last known success built
+version of rustc with host tools (x86_64) is 1.91.0.</p>
+<p>Those targets follow Windows calling convention for extern “C”.</p>
+<p>Like any other Windows target, the created binaries are in PE format.</p>
+<h2 id="building-the-target-80"><a class="header" href="#building-the-target-80">Building the target</a></h2>
+<p>You can build Rust with support for the targets by adding it to the target list in bootstrap.toml:</p>
+<pre><code class="language-toml">[build]
+build-stage = 1
+target = ["x86_64-win7-windows-msvc"]
+</code></pre>
+<h2 id="building-rust-programs-95"><a class="header" href="#building-rust-programs-95">Building Rust programs</a></h2>
+<p>Rust does not ship pre-compiled artifacts for this target. To compile for this
+target, you will either need to build Rust with the target enabled (see
+“Building the target” above), or build your own copy by using <code>build-std</code> or
+similar.</p>
+<h2 id="testing-96"><a class="header" href="#testing-96">Testing</a></h2>
+<p>Created binaries work fine on Windows or Wine using native hardware. Remote
+testing is possible using the <code>remote-test-server</code> described <a href="https://rustc-dev-guide.rust-lang.org/tests/running.html#running-tests-on-a-remote-machine">here</a>.</p>
+<h2 id="cross-compilation-toolchains-and-c-code-54"><a class="header" href="#cross-compilation-toolchains-and-c-code-54">Cross-compilation toolchains and C code</a></h2>
 <p>Compatible C code can be built with either MSVC’s <code>cl.exe</code> or LLVM’s clang-cl.</p>
 <p>Cross-compilation is possible using clang-cl/lld-link. It also requires the
 Windows SDK, which can be acquired using <a href="https://github.com/Jake-Shadle/xwin"><code>xwin</code></a>.</p>
@@ -15837,13 +15919,13 @@ cc = "path/to/xwin-clang-cl"
 (SGX)</a>
 based on the ABI defined by Fortanix for the <a href="https://edp.fortanix.com/">Enclave Development Platform
 (EDP)</a>.</p>
-<h2 id="target-maintainers-126"><a class="header" href="#target-maintainers-126">Target maintainers</a></h2>
+<h2 id="target-maintainers-127"><a class="header" href="#target-maintainers-127">Target maintainers</a></h2>
 <p><a href="https://github.com/jethrogb">@jethrogb</a>
 <a href="https://github.com/raoulstrackx">@raoulstrackx</a>
 <a href="https://github.com/aditijannu">@aditijannu</a></p>
 <p>Further contacts:</p>
 <p>The <a href="mailto:edp.maintainers@fortanix.com">EDP team</a> at Fortanix.</p>
-<h2 id="requirements-118"><a class="header" href="#requirements-118">Requirements</a></h2>
+<h2 id="requirements-119"><a class="header" href="#requirements-119">Requirements</a></h2>
 <p>The target supports <code>std</code> with a default allocator. Only cross compilation is
 supported.</p>
 <p>Binaries support all CPUs that include Intel SGX. Only 64-bit mode is supported.</p>
@@ -15861,20 +15943,20 @@ compatible runner, such as
 <p>See the <a href="https://edp.fortanix.com/docs/installation/guide/">EDP installation
 guide</a> for recommendations
 on how to setup a development and runtime environment.</p>
-<h2 id="building-the-target-80"><a class="header" href="#building-the-target-80">Building the target</a></h2>
+<h2 id="building-the-target-81"><a class="header" href="#building-the-target-81">Building the target</a></h2>
 <p>As a tier 2 target, the target is built by the Rust project.</p>
 <p>You can configure bootstrap like so:</p>
 <pre><code class="language-toml">[build]
 build-stage = 1
 target = ["x86_64-fortanix-unknown-sgx"]
 </code></pre>
-<h2 id="building-rust-programs-95"><a class="header" href="#building-rust-programs-95">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-96"><a class="header" href="#building-rust-programs-96">Building Rust programs</a></h2>
 <p>Standard build flows using <code>cargo</code> or <code>rustc</code> should work.</p>
-<h2 id="testing-96"><a class="header" href="#testing-96">Testing</a></h2>
+<h2 id="testing-97"><a class="header" href="#testing-97">Testing</a></h2>
 <p>The Rust test suite as well as custom unit and integration tests will run on
 hardware that has Intel SGX enabled if a cargo runner is configured correctly,
 see the requirements section.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-54"><a class="header" href="#cross-compilation-toolchains-and-c-code-54">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-55"><a class="header" href="#cross-compilation-toolchains-and-c-code-55">Cross-compilation toolchains and C code</a></h2>
 <p>C code is not generally supported, as there is no libc. C code compiled for
 x86-64 in freestanding mode using the System V AMD64 ABI may work. The
 <a href="https://crates.io/crates/rs-libc">rs-libc</a> crate contains a subset of libc
@@ -15886,60 +15968,60 @@ that’s known to work with this target.</p>
 The <code>*-cygwin</code> targets are <strong>not</strong> intended as native target for applications,
 a developer writing Windows applications should use the <code>*-pc-windows-*</code> targets instead, which are <em>native</em> Windows.</p>
 <p>Cygwin is only intended as an emulation layer for Unix-only programs which do not support the native Windows targets.</p>
-<h2 id="target-maintainers-127"><a class="header" href="#target-maintainers-127">Target maintainers</a></h2>
+<h2 id="target-maintainers-128"><a class="header" href="#target-maintainers-128">Target maintainers</a></h2>
 <p><a href="https://github.com/Berrysoft">@Berrysoft</a></p>
-<h2 id="requirements-119"><a class="header" href="#requirements-119">Requirements</a></h2>
+<h2 id="requirements-120"><a class="header" href="#requirements-120">Requirements</a></h2>
 <p>This target is cross compiled. It needs <code>x86_64-pc-cygwin-gcc</code> as linker.</p>
 <p>The <code>target_os</code> of the target is <code>cygwin</code>, and it is <code>unix</code>.</p>
-<h2 id="building-the-target-81"><a class="header" href="#building-the-target-81">Building the target</a></h2>
+<h2 id="building-the-target-82"><a class="header" href="#building-the-target-82">Building the target</a></h2>
 <p>For cross-compilation you want LLVM at least 20.1.0-rc1.
 No native builds on Cygwin now.
 The tracking issue for host tools on Cygwin is <a href="https://github.com/rust-lang/rust/issues/137819">#137819</a>.</p>
-<h2 id="building-rust-programs-96"><a class="header" href="#building-rust-programs-96">Building Rust programs</a></h2>
-<p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
-this target, you will either need to build Rust with the target enabled (see
-“Building the target” above), or build your own copy of <code>core</code> by using
-<code>build-std</code> or similar.</p>
-<h2 id="testing-97"><a class="header" href="#testing-97">Testing</a></h2>
-<p>Created binaries work fine on Windows with Cygwin.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-55"><a class="header" href="#cross-compilation-toolchains-and-c-code-55">Cross-compilation toolchains and C code</a></h2>
-<p>Compatible C code can be built with GCC shipped with Cygwin. Clang is untested.</p>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="x86_64-unknown-linux-none"><a class="header" href="#x86_64-unknown-linux-none"><code>x86_64-unknown-linux-none</code></a></h1>
-<p><strong>Tier: 3</strong></p>
-<p>Freestanding x86-64 linux binary with no dependency on libc.</p>
-<h2 id="target-maintainers-128"><a class="header" href="#target-maintainers-128">Target maintainers</a></h2>
-<p><a href="https://github.com/rosymati">@rosymati</a></p>
-<h2 id="requirements-120"><a class="header" href="#requirements-120">Requirements</a></h2>
-<p>This target is cross compiled and can be built from any host.</p>
-<p>This target has no support for host tools, std, or alloc.</p>
-<p>One of the primary motivations of the target is to write a dynamic linker and libc in Rust.
-For that, the target defaults to position-independent code and position-independent executables (PIE) by default.
-PIE binaries need relocation at runtime. This is usually done by the dynamic linker or libc.
-You can use <code>-Crelocation-model=static</code> to create a position-dependent binary that does not need relocation at runtime.</p>
-<h2 id="building-the-target-82"><a class="header" href="#building-the-target-82">Building the target</a></h2>
-<p>The target can be built by enabling it for a <code>rustc</code> build:</p>
-<pre><code class="language-toml">[build]
-build-stage = 1
-target = ["x86_64-unknown-linux-none"]
-</code></pre>
 <h2 id="building-rust-programs-97"><a class="header" href="#building-rust-programs-97">Building Rust programs</a></h2>
 <p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
 this target, you will either need to build Rust with the target enabled (see
 “Building the target” above), or build your own copy of <code>core</code> by using
 <code>build-std</code> or similar.</p>
 <h2 id="testing-98"><a class="header" href="#testing-98">Testing</a></h2>
-<p>Created binaries will run on linux without any external requirements</p>
+<p>Created binaries work fine on Windows with Cygwin.</p>
 <h2 id="cross-compilation-toolchains-and-c-code-56"><a class="header" href="#cross-compilation-toolchains-and-c-code-56">Cross-compilation toolchains and C code</a></h2>
+<p>Compatible C code can be built with GCC shipped with Cygwin. Clang is untested.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="x86_64-unknown-linux-none"><a class="header" href="#x86_64-unknown-linux-none"><code>x86_64-unknown-linux-none</code></a></h1>
+<p><strong>Tier: 3</strong></p>
+<p>Freestanding x86-64 linux binary with no dependency on libc.</p>
+<h2 id="target-maintainers-129"><a class="header" href="#target-maintainers-129">Target maintainers</a></h2>
+<p><a href="https://github.com/rosymati">@rosymati</a></p>
+<h2 id="requirements-121"><a class="header" href="#requirements-121">Requirements</a></h2>
+<p>This target is cross compiled and can be built from any host.</p>
+<p>This target has no support for host tools, std, or alloc.</p>
+<p>One of the primary motivations of the target is to write a dynamic linker and libc in Rust.
+For that, the target defaults to position-independent code and position-independent executables (PIE) by default.
+PIE binaries need relocation at runtime. This is usually done by the dynamic linker or libc.
+You can use <code>-Crelocation-model=static</code> to create a position-dependent binary that does not need relocation at runtime.</p>
+<h2 id="building-the-target-83"><a class="header" href="#building-the-target-83">Building the target</a></h2>
+<p>The target can be built by enabling it for a <code>rustc</code> build:</p>
+<pre><code class="language-toml">[build]
+build-stage = 1
+target = ["x86_64-unknown-linux-none"]
+</code></pre>
+<h2 id="building-rust-programs-98"><a class="header" href="#building-rust-programs-98">Building Rust programs</a></h2>
+<p>Rust does not yet ship pre-compiled artifacts for this target. To compile for
+this target, you will either need to build Rust with the target enabled (see
+“Building the target” above), or build your own copy of <code>core</code> by using
+<code>build-std</code> or similar.</p>
+<h2 id="testing-99"><a class="header" href="#testing-99">Testing</a></h2>
+<p>Created binaries will run on linux without any external requirements</p>
+<h2 id="cross-compilation-toolchains-and-c-code-57"><a class="header" href="#cross-compilation-toolchains-and-c-code-57">Cross-compilation toolchains and C code</a></h2>
 <p>Support for C code is currently untested</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="x86_64-unknown-none"><a class="header" href="#x86_64-unknown-none"><code>x86_64-unknown-none</code></a></h1>
 <p><strong>Tier: 2</strong></p>
 <p>Freestanding/bare-metal x86-64 binaries in ELF format: firmware, kernels, etc.</p>
-<h2 id="target-maintainers-129"><a class="header" href="#target-maintainers-129">Target maintainers</a></h2>
+<h2 id="target-maintainers-130"><a class="header" href="#target-maintainers-130">Target maintainers</a></h2>
 <p><a href="https://github.com/haraldh">@haraldh</a>
 <a href="https://github.com/mikeleany">@mikeleany</a></p>
-<h2 id="requirements-121"><a class="header" href="#requirements-121">Requirements</a></h2>
+<h2 id="requirements-122"><a class="header" href="#requirements-122">Requirements</a></h2>
 <p>This target is cross-compiled. There is no support for <code>std</code>. There is no
 default allocator, but it’s possible to use <code>alloc</code> by supplying an allocator.</p>
 <p>By default, Rust code generated for this target does not use any vector or
@@ -15959,24 +16041,24 @@ convention</a>, without red zones.</p>
 <p>This target generates binaries in the ELF format. Any alternate formats or
 special considerations for binary layout will require linker options or linker
 scripts.</p>
-<h2 id="building-the-target-83"><a class="header" href="#building-the-target-83">Building the target</a></h2>
+<h2 id="building-the-target-84"><a class="header" href="#building-the-target-84">Building the target</a></h2>
 <p>You can build Rust with support for the target by adding it to the <code>target</code>
 list in <code>bootstrap.toml</code>:</p>
 <pre><code class="language-toml">[build]
 build-stage = 1
 target = ["x86_64-unknown-none"]
 </code></pre>
-<h2 id="building-rust-programs-98"><a class="header" href="#building-rust-programs-98">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-99"><a class="header" href="#building-rust-programs-99">Building Rust programs</a></h2>
 <p>Starting with Rust 1.62, precompiled artifacts are provided via <code>rustup</code>:</p>
 <pre><code class="language-text"># install cross-compile toolchain
 rustup target add x86_64-unknown-none
 # target flag may be used with any cargo or rustc command
 cargo build --target x86_64-unknown-none
 </code></pre>
-<h2 id="testing-99"><a class="header" href="#testing-99">Testing</a></h2>
+<h2 id="testing-100"><a class="header" href="#testing-100">Testing</a></h2>
 <p>As <code>x86_64-unknown-none</code> supports a variety of different environments and does
 not support <code>std</code>, this target does not support running the Rust test suite.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-57"><a class="header" href="#cross-compilation-toolchains-and-c-code-57">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-58"><a class="header" href="#cross-compilation-toolchains-and-c-code-58">Cross-compilation toolchains and C code</a></h2>
 <p>If you want to compile C code along with Rust (such as for Rust crates with C
 dependencies), you will need an appropriate <code>x86_64</code> toolchain.</p>
 <p>Rust <em>may</em> be able to use an <code>x86_64-linux-gnu-</code> toolchain with appropriate
@@ -15997,32 +16079,32 @@ The goal of this target is to allow shipping ASAN-instrumented standard
 libraries through rustup, enabling a fully instrumented binary without requiring
 nightly features (build-std).
 Once build-std stabilizes, this target is no longer needed and will be removed.</p>
-<h2 id="target-maintainers-130"><a class="header" href="#target-maintainers-130">Target maintainers</a></h2>
+<h2 id="target-maintainers-131"><a class="header" href="#target-maintainers-131">Target maintainers</a></h2>
 <ul>
 <li><a href="https://github.com/jakos-sec">@jakos-sec</a></li>
 <li><a href="https://github.com/1c3t3a">@1c3t3a</a></li>
 <li>[@rust-lang/project-exploit-mitigations][project-exploit-mitigations]</li>
 </ul>
-<h2 id="requirements-122"><a class="header" href="#requirements-122">Requirements</a></h2>
+<h2 id="requirements-123"><a class="header" href="#requirements-123">Requirements</a></h2>
 <p>The target is for cross-compilation only. Host tools are not supported, since
 there is no need to have the host tools instrumented with ASAN. std is fully
 supported.</p>
 <p>In all other aspects the target is equivalent to <code>x86_64-unknown-linux-gnu</code>.</p>
-<h2 id="building-the-target-84"><a class="header" href="#building-the-target-84">Building the target</a></h2>
+<h2 id="building-the-target-85"><a class="header" href="#building-the-target-85">Building the target</a></h2>
 <p>The target can be built by enabling it for a rustc build:</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnuasan"]
 </code></pre>
-<h2 id="building-rust-programs-99"><a class="header" href="#building-rust-programs-99">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-100"><a class="header" href="#building-rust-programs-100">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnuasan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnuasan
 </code></pre>
-<h2 id="testing-100"><a class="header" href="#testing-100">Testing</a></h2>
+<h2 id="testing-101"><a class="header" href="#testing-101">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-58"><a class="header" href="#cross-compilation-toolchains-and-c-code-58">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-59"><a class="header" href="#cross-compilation-toolchains-and-c-code-59">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
 <code>x86_64-unknown-linux-gnu</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -16034,32 +16116,32 @@ The goal of this target is to allow shipping MSAN-instrumented standard
 libraries through rustup, enabling a fully instrumented binary without requiring
 nightly features (build-std).
 Once build-std stabilizes, this target is no longer needed and will be removed.</p>
-<h2 id="target-maintainers-131"><a class="header" href="#target-maintainers-131">Target maintainers</a></h2>
+<h2 id="target-maintainers-132"><a class="header" href="#target-maintainers-132">Target maintainers</a></h2>
 <ul>
 <li><a href="https://github.com/jakos-sec">@jakos-sec</a></li>
 <li><a href="https://github.com/1c3t3a">@1c3t3a</a></li>
 <li>[@rust-lang/project-exploit-mitigations][project-exploit-mitigations]</li>
 </ul>
-<h2 id="requirements-123"><a class="header" href="#requirements-123">Requirements</a></h2>
+<h2 id="requirements-124"><a class="header" href="#requirements-124">Requirements</a></h2>
 <p>The target is for cross-compilation only. Host tools are not supported, since
 there is no need to have the host tools instrumented with MSAN. std is fully
 supported.</p>
 <p>In all other aspects the target is equivalent to <code>x86_64-unknown-linux-gnu</code>.</p>
-<h2 id="building-the-target-85"><a class="header" href="#building-the-target-85">Building the target</a></h2>
+<h2 id="building-the-target-86"><a class="header" href="#building-the-target-86">Building the target</a></h2>
 <p>The target can be built by enabling it for a rustc build:</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnumsan"]
 </code></pre>
-<h2 id="building-rust-programs-100"><a class="header" href="#building-rust-programs-100">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-101"><a class="header" href="#building-rust-programs-101">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnumsan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnumsan
 </code></pre>
-<h2 id="testing-101"><a class="header" href="#testing-101">Testing</a></h2>
+<h2 id="testing-102"><a class="header" href="#testing-102">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-59"><a class="header" href="#cross-compilation-toolchains-and-c-code-59">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-60"><a class="header" href="#cross-compilation-toolchains-and-c-code-60">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
 <code>x86_64-unknown-linux-gnu</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -16071,42 +16153,42 @@ The goal of this target is to allow shipping TSAN-instrumented standard
 libraries through rustup, enabling a fully instrumented binary without requiring
 nightly features (build-std).
 Once build-std stabilizes, this target is no longer needed and will be removed.</p>
-<h2 id="target-maintainers-132"><a class="header" href="#target-maintainers-132">Target maintainers</a></h2>
+<h2 id="target-maintainers-133"><a class="header" href="#target-maintainers-133">Target maintainers</a></h2>
 <ul>
 <li><a href="https://github.com/jakos-sec">@jakos-sec</a></li>
 <li><a href="https://github.com/1c3t3a">@1c3t3a</a></li>
 <li>[@rust-lang/project-exploit-mitigations][project-exploit-mitigations]</li>
 </ul>
-<h2 id="requirements-124"><a class="header" href="#requirements-124">Requirements</a></h2>
+<h2 id="requirements-125"><a class="header" href="#requirements-125">Requirements</a></h2>
 <p>The target is for cross-compilation only. Host tools are not supported, since
 there is no need to have the host tools instrumented with TSAN. std is fully
 supported.</p>
 <p>In all other aspects the target is equivalent to <code>x86_64-unknown-linux-gnu</code>.</p>
-<h2 id="building-the-target-86"><a class="header" href="#building-the-target-86">Building the target</a></h2>
+<h2 id="building-the-target-87"><a class="header" href="#building-the-target-87">Building the target</a></h2>
 <p>The target can be built by enabling it for a rustc build:</p>
 <pre><code class="language-toml">[build]
 target = ["x86_64-unknown-linux-gnutsan"]
 </code></pre>
-<h2 id="building-rust-programs-101"><a class="header" href="#building-rust-programs-101">Building Rust programs</a></h2>
+<h2 id="building-rust-programs-102"><a class="header" href="#building-rust-programs-102">Building Rust programs</a></h2>
 <p>Rust programs can be compiled by adding this target via rustup:</p>
 <pre><code class="language-sh">$ rustup target add x86_64-unknown-linux-gnutsan
 </code></pre>
 <p>and then compiling with the target:</p>
 <pre><code class="language-sh">$ rustc foo.rs --target x86_64-unknown-linux-gnutsan
 </code></pre>
-<h2 id="testing-102"><a class="header" href="#testing-102">Testing</a></h2>
+<h2 id="testing-103"><a class="header" href="#testing-103">Testing</a></h2>
 <p>Created binaries will run on Linux without any external requirements.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-60"><a class="header" href="#cross-compilation-toolchains-and-c-code-60">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-61"><a class="header" href="#cross-compilation-toolchains-and-c-code-61">Cross-compilation toolchains and C code</a></h2>
 <p>The target supports C code and should use the same toolchain target as
 <code>x86_64-unknown-linux-gnu</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="xtensa--none-elf"><a class="header" href="#xtensa--none-elf"><code>xtensa-*-none-elf</code></a></h1>
 <p><strong>Tier: 3</strong></p>
 <p>Targets for Xtensa CPUs.</p>
-<h2 id="target-maintainers-133"><a class="header" href="#target-maintainers-133">Target maintainers</a></h2>
+<h2 id="target-maintainers-134"><a class="header" href="#target-maintainers-134">Target maintainers</a></h2>
 <p><a href="https://github.com/MabezDev">@MabezDev</a>
 <a href="https://github.com/SergioGasquez">@SergioGasquez</a></p>
-<h2 id="requirements-125"><a class="header" href="#requirements-125">Requirements</a></h2>
+<h2 id="requirements-126"><a class="header" href="#requirements-126">Requirements</a></h2>
 <p>The target names follow this format: <code>xtensa-$CPU</code>, where <code>$CPU</code> specifies the target chip. The following targets are currently defined:</p>
 <div class="table-wrapper">
 <table>
@@ -16130,9 +16212,9 @@ target = ["x86_64-unknown-linux-gnutsan"]
 <p>Apache NuttX is a real-time operating system (RTOS) with an emphasis on standards compliance and small footprint. It is scalable from 8-bit to 64-bit microcontroller environments. The primary governing standards in NuttX are POSIX and ANSI standards.</p>
 <p>NuttX adopts additional standard APIs from Unix and other common RTOSs, such as VxWorks. These APIs are used for functionality not available under the POSIX and ANSI standards. However, some APIs, like fork(), are not appropriate for deeply-embedded environments and are not implemented in NuttX.</p>
 <p>For brevity, many parts of the documentation will refer to Apache NuttX as simply NuttX.</p>
-<h2 id="target-maintainers-134"><a class="header" href="#target-maintainers-134">Target maintainers</a></h2>
+<h2 id="target-maintainers-135"><a class="header" href="#target-maintainers-135">Target maintainers</a></h2>
 <p><a href="https://github.com/no1wudi">@no1wudi</a></p>
-<h2 id="requirements-126"><a class="header" href="#requirements-126">Requirements</a></h2>
+<h2 id="requirements-127"><a class="header" href="#requirements-127">Requirements</a></h2>
 <p>The target name follow this format: <code>ARCH[-VENDOR]-nuttx-ABI</code>, where <code>ARCH</code> is the target architecture, <code>VENDOR</code> is the vendor name, and <code>ABI</code> is the ABI used.</p>
 <p>The following target names are defined:</p>
 <ul>
@@ -16154,7 +16236,7 @@ target = ["x86_64-unknown-linux-gnutsan"]
 <li><code>riscv64imac-unknown-nuttx-elf</code></li>
 <li><code>riscv64gc-unknown-nuttx-elf</code></li>
 </ul>
-<h2 id="building-the-target-87"><a class="header" href="#building-the-target-87">Building the target</a></h2>
+<h2 id="building-the-target-88"><a class="header" href="#building-the-target-88">Building the target</a></h2>
 <p>The target can be built by enabling it in the <code>rustc</code> build:</p>
 <pre><code class="language-toml">[build]
 target = "riscv32imc-unknown-nuttx-elf"
@@ -16163,11 +16245,11 @@ target = "riscv32imc-unknown-nuttx-elf"
 linker = "riscv-none-elf-gcc"
 </code></pre>
 <p>The toolchain for the target can be found in <a href="https://nuttx.apache.org/docs/latest/quickstart/install.html">NuttX’s quick start guide</a>.</p>
-<h2 id="testing-103"><a class="header" href="#testing-103">Testing</a></h2>
+<h2 id="testing-104"><a class="header" href="#testing-104">Testing</a></h2>
 <p>This is a cross-compiled <code>no-std</code> target, which must be run either in a simulator
 or by programming them onto suitable hardware. It is not possible to run the
 Rust test-suite on this target.</p>
-<h2 id="cross-compilation-toolchains-and-c-code-61"><a class="header" href="#cross-compilation-toolchains-and-c-code-61">Cross-compilation toolchains and C code</a></h2>
+<h2 id="cross-compilation-toolchains-and-c-code-62"><a class="header" href="#cross-compilation-toolchains-and-c-code-62">Cross-compilation toolchains and C code</a></h2>
 <p>This target supports C code. If interlinking with C or C++, you may need to use
 <code>riscv-none-elf-gcc</code> or <code>arm-none-eabi-gcc</code> as a linker instead of <code>rust-lld</code>.</p>
 
