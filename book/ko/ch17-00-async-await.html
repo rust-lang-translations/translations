@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,47 +239,47 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="비동기-프로그래밍의-기초-async-await-future-stream"><a class="header" href="#비동기-프로그래밍의-기초-async-await-future-stream">비동기 프로그래밍의 기초: Async, Await, Future, Stream</a></h1>
-<p>Many operations we ask the computer to do can take a while to finish. It would be nice if we could do something else while we’re waiting for those long-running processes to complete. Modern computers offer two techniques for working on more than one operation at a time: parallelism and concurrency. Our programs’ logic, however, is written in a mostly linear fashion. We’d like to be able to specify the operations a program should perform and points at which a function could pause and some other part of the program could run instead, without needing to specify up front exactly the order and manner in which each bit of code should run. <em>Asynchronous programming</em> is an abstraction that lets us express our code in terms of potential pausing points and eventual results that takes care of the details of coordination for us.</p>
-<p>This chapter builds on Chapter 16’s use of threads for parallelism and concurrency by introducing an alternative approach to writing code: Rust’s futures, streams, and the <code>async</code> and <code>await</code> syntax that let us express how operations could be asynchronous, and the third-party crates that implement asynchronous runtimes: code that manages and coordinates the execution of asynchronous operations.</p>
-<p>예를 들어보겠습니다. 가족 축하 행사를 촬영한 비디오를 내보내기(export)한다고 가정해 봅시다. 이 작업은 몇 분에서 몇 시간까지 걸릴 수 있습니다. 비디오 내보내기는 가능한 한 많은 CPU와 GPU 파워를 사용할 것입니다. 만약 여러분에게 CPU 코어가 하나뿐이고 운영 체제가 내보내기가 완료될 때까지 일시 중지하지 않는다면—즉, 내보내기를 <em>동기적으로</em> 실행한다면—그 작업이 실행되는 동안 컴퓨터에서 다른 어떤 것도 할 수 없을 것입니다. 그것은 꽤 실망스러운 경험이 될 것입니다. 다행히도, 여러분의 컴퓨터 운영 체제는 내보내기 작업을 자주, 보이지 않게 중단시켜 여러분이 동시에 다른 작업을 할 수 있도록 할 수 있으며, 실제로 그렇게 합니다.</p>
-<p>이제 다른 사람이 공유한 비디오를 다운로드한다고 가정해 봅시다. 이 또한 시간이 걸릴 수 있지만 CPU 시간을 많이 차지하지는 않습니다. 이 경우, CPU는 데이터가 네트워크로부터 도착할 때까지 기다려야 합니다. 데이터가 도착하기 시작하면 읽기 시작할 수 있지만, 모든 데이터가 나타날 때까지 시간이 좀 걸릴 수 있습니다. 데이터가 모두 존재하더라도 비디오가 꽤 크다면 모두 로드하는 데 적어도 1~2초가 걸릴 수 있습니다. 별것 아닌 것처럼 들릴 수 있지만, 초당 수십억 번의 연산을 수행할 수 있는 현대 프로세서에게는 매우 긴 시간입니다. 다시 말하지만, 운영 체제는 네트워크 호출이 완료되기를 기다리는 동안 CPU가 다른 작업을 수행할 수 있도록 프로그램을 보이지 않게 중단시킬 것입니다.</p>
-<p>The video export is an example of a <em>CPU-bound</em> or <em>compute-bound</em> operation. It’s limited by the computer’s potential data processing speed within the CPU or GPU, and how much of that speed it can dedicate to the operation. The video download is an example of an <em>I/O-bound</em> operation, because it’s limited by the speed of the computer’s <em>input and output</em>; it can only go as fast as the data can be sent across the network.</p>
-<p>이 두 예제 모두에서 운영 체제의 보이지 않는 인터럽트는 일종의 동시성을 제공합니다. 하지만 그 동시성은 전체 프로그램 수준에서만 발생합니다: 운영 체제는 다른 프로그램이 작업을 수행할 수 있도록 한 프로그램을 중단시킵니다. 많은 경우, 우리는 운영 체제보다 훨씬 더 세밀한 수준에서 우리 프로그램을 이해하기 때문에, 운영 체제가 볼 수 없는 동시성 기회를 발견할 수 있습니다.</p>
-<p>예를 들어, 파일 다운로드를 관리하는 도구를 만들고 있다면, 하나의 다운로드를 시작해도 UI가 잠기지 않도록 프로그램을 작성할 수 있어야 하며, 사용자는 동시에 여러 다운로드를 시작할 수 있어야 합니다. 하지만 네트워크와 상호 작용하기 위한 많은 운영 체제 API는 <em>블로킹(blocking)</em> 방식입니다; 즉, 처리 중인 데이터가 완전히 준비될 때까지 프로그램의 진행을 차단합니다.</p>
+<p>컴퓨터에게 시키는 작업 중에는 끝나기까지 시간이 걸리는 것이 많습니다. 이렇게 오래 걸리는 작업이 끝나기를 기다리는 동안 다른 일을 할 수 있다면 좋을 것입니다. 현대 컴퓨터는 한 번에 여러 작업을 처리하기 위해 병렬성과 동시성이라는 두 가지 기법을 제공합니다. 하지만 프로그램의 로직은 대부분 순서대로 흘러가도록 작성됩니다. 각 코드가 어떤 순서와 방식으로 실행되어야 하는지를 미리 정확히 정하지 않고도, 프로그램이 수행할 작업과 함수가 잠시 멈추고 그동안 프로그램의 다른 부분이 실행될 수 있는 지점을 지정할 수 있으면 좋겠습니다. <em>비동기 프로그래밍(asynchronous programming)</em> 은 멈출 수 있는 지점과 언젠가 나올 결과를 중심으로 코드를 표현할 수 있게 해 주고, 실행을 조율하는 세부 사항은 대신 처리해 주는 추상화입니다.</p>
+<p>이 장에서는 16장에서 병렬성과 동시성을 위해 스레드를 사용했던 내용을 바탕으로, 코드를 작성하는 또 다른 방법을 소개합니다. 바로 Rust의 퓨처(future)와 스트림(stream), 작업을 비동기적으로 표현할 수 있게 해 주는 <code>async</code> 와 <code>await</code> 문법, 그리고 비동기 런타임을 구현한 서드파티 크레이트입니다. 비동기 런타임이란 비동기 작업의 실행을 관리하고 조율하는 코드입니다.</p>
+<p>예를 하나 들어 보겠습니다. 가족 행사를 찍은 동영상을 내보내기(export)한다고 해 봅시다. 이 작업은 몇 분에서 몇 시간까지 걸릴 수 있습니다. 동영상 내보내기는 CPU와 GPU의 성능을 최대한 사용합니다. CPU 코어가 하나뿐이고 운영 체제가 내보내기가 끝날 때까지 이 작업을 멈추지 않는다면, 즉 내보내기를 <em>동기적으로(synchronously)</em> 실행한다면, 그 작업이 실행되는 동안에는 컴퓨터로 아무것도 할 수 없습니다. 꽤 답답한 경험일 것입니다. 다행히 컴퓨터의 운영 체제는 내보내기 작업을 눈에 띄지 않게 자주 중단시켜서, 그동안 다른 작업도 함께 할 수 있게 해 줍니다. 실제로도 그렇게 동작합니다.</p>
+<p>이번에는 다른 사람이 공유한 동영상을 다운로드한다고 해 봅시다. 이 작업도 시간이 걸리지만 CPU 시간은 그리 많이 쓰지 않습니다. 이 경우 CPU는 네트워크에서 데이터가 도착하기를 기다려야 합니다. 데이터가 도착하기 시작하면 읽기 시작할 수는 있지만, 전부 도착하기까지는 시간이 좀 걸릴 수 있습니다. 데이터가 다 도착하더라도 동영상이 꽤 크다면 전부 불러오는 데 적어도 1~2초는 걸릴 수 있습니다. 별것 아닌 것처럼 들릴 수도 있지만, 1초에 수십억 번의 연산을 하는 현대 프로세서에게는 아주 긴 시간입니다. 이번에도 운영 체제는 네트워크 호출이 끝나기를 기다리는 동안 CPU가 다른 일을 할 수 있도록 프로그램을 눈에 띄지 않게 중단시킵니다.</p>
+<p>동영상 내보내기는 <em>CPU 바운드(CPU-bound)</em> 또는 <em>연산 바운드(compute-bound)</em> 작업의 예입니다. 이런 작업은 CPU나 GPU에서 컴퓨터가 낼 수 있는 데이터 처리 속도와, 그중 얼마만큼을 이 작업에 쓸 수 있는지에 따라 속도가 제한됩니다. 동영상 다운로드는 <em>I/O 바운드(I/O-bound)</em> 작업의 예입니다. 컴퓨터의 <em>입출력(input and output)</em> 속도에 따라 제한되기 때문입니다. 네트워크로 데이터를 보낼 수 있는 속도보다 빠르게 진행될 수는 없습니다.</p>
+<p>두 예제 모두에서 운영 체제가 눈에 띄지 않게 작업을 중단시키는 것이 일종의 동시성을 제공합니다. 하지만 이 동시성은 프로그램 전체 수준에서만 일어납니다. 운영 체제는 다른 프로그램이 일을 할 수 있도록 한 프로그램을 중단시킵니다. 많은 경우 우리는 운영 체제보다 훨씬 세밀한 수준에서 프로그램을 이해하고 있으므로, 운영 체제가 알아챌 수 없는 동시성의 기회를 찾아낼 수 있습니다.</p>
+<p>예를 들어 파일 다운로드를 관리하는 도구를 만든다면, 다운로드를 하나 시작했다고 UI가 멈추지 않도록 프로그램을 작성할 수 있어야 하고, 사용자는 여러 다운로드를 동시에 시작할 수 있어야 합니다. 하지만 네트워크와 상호 작용하는 운영 체제 API 중에는 <em>블로킹(blocking)</em> 방식인 것이 많습니다. 즉, 처리 중인 데이터가 완전히 준비될 때까지 프로그램의 진행을 막습니다.</p>
 <section class="note" aria-role="note">
-<p>Note: This is how <em>most</em> function calls work, if you think about it. However, the term <em>blocking</em> is usually reserved for function calls that interact with files, the network, or other resources on the computer, because those are the cases where an individual program would benefit from the operation being <em>non</em>-blocking.</p>
+<p>참고: 생각해 보면 <em>대부분의</em> 함수 호출이 이렇게 동작합니다. 하지만 <em>블로킹</em> 이라는 용어는 보통 파일, 네트워크, 컴퓨터의 다른 자원과 상호 작용하는 함수 호출에만 씁니다. 개별 프로그램이 작업을 <em>논블로킹(non-blocking)</em> 으로 처리해서 이득을 볼 수 있는 경우가 바로 이런 경우이기 때문입니다.</p>
 </section>
-<p>We could avoid blocking our main thread by spawning a dedicated thread to download each file. However, the overhead of the system resources used by those threads would eventually become a problem. It would be preferable if the call didn’t block in the first place, and instead we could define a number of tasks that we’d like our program to complete and allow the runtime to choose the best order and manner in which to run them.</p>
-<p>이것이 바로 러스트의 <em>async</em>(<em>asynchronous</em> 의 줄임말) 추상화가 우리에게 제공하는 것입니다. 이 장에서는 다음 주제들을 다루며 비동기에 대한 모든 것을 배울 것입니다:</p>
+<p>파일마다 다운로드 전용 스레드를 만들면 메인 스레드가 블록되는 것을 피할 수 있습니다. 하지만 그 스레드들이 쓰는 시스템 자원의 오버헤드가 결국 문제가 됩니다. 애초에 호출이 블록되지 않고, 대신 프로그램이 끝내야 할 태스크들을 정의해 두면 런타임이 가장 좋은 순서와 방식을 골라 실행해 주는 편이 더 좋을 것입니다.</p>
+<p>바로 이것이 Rust의 <em>async</em> (<em>asynchronous</em> 의 줄임말) 추상화가 제공하는 것입니다. 이 장에서는 다음 주제를 다루면서 async의 모든 것을 배웁니다:</p>
 <ul>
-<li>How to use Rust’s <code>async</code> and <code>await</code> syntax and execute asynchronous functions with a runtime</li>
-<li>16장에서 살펴본 것과 동일한 과제를 해결하기 위해 비동기 모델을 사용하는 방법</li>
-<li>How multithreading and async provide complementary solutions that you can combine in many cases</li>
+<li>Rust의 <code>async</code> 와 <code>await</code> 문법을 사용하고 런타임으로 비동기 함수를 실행하는 방법</li>
+<li>16장에서 살펴본 문제 중 일부를 async 모델로 해결하는 방법</li>
+<li>멀티스레딩과 async가 서로를 보완하는 해결책이며, 많은 경우 둘을 함께 쓸 수 있다는 점</li>
 </ul>
-<p>하지만 실제로 비동기가 어떻게 작동하는지 보기 전에, 병렬성과 동시성의 차이에 대해 논의하기 위해 잠시 우회해야 합니다.</p>
+<p>하지만 async가 실제로 어떻게 동작하는지 보기 전에, 잠깐 병렬성과 동시성의 차이를 짚고 넘어가겠습니다.</p>
 <h2 id="병렬성과-동시성"><a class="header" href="#병렬성과-동시성">병렬성과 동시성</a></h2>
-<p>지금까지 우리는 병렬성과 동시성을 거의 상호 교환 가능한 것으로 취급해 왔습니다. 이제 작업을 시작하면서 그 차이가 드러날 것이므로, 이들을 더 정확하게 구별해야 합니다.</p>
-<p>팀이 소프트웨어 프로젝트의 작업을 나누는 다양한 방법을 생각해 보세요. 한 구성원에게 여러 작업을 할당하거나, 각 구성원에게 하나의 작업을 할당하거나, 두 가지 접근 방식을 혼합하여 사용할 수 있습니다.</p>
-<p>When an individual works on several different tasks before any of them is complete, this is <em>concurrency</em>. One way to implement concurrency is similar to having two different projects checked out on your computer, and when you get bored or stuck on one project, you switch to the other. You’re just one person, so you can’t make progress on both tasks at the exact same time, but you can multitask, making progress on one at a time by switching between them (see Figure 17-1).</p>
+<p>지금까지는 병렬성과 동시성을 거의 같은 뜻으로 다뤘습니다. 이제부터는 실제로 작업하면서 그 차이가 드러나므로, 둘을 더 정확하게 구분해야 합니다.</p>
+<p>소프트웨어 프로젝트에서 팀이 일을 나누는 여러 방법을 생각해 봅시다. 한 사람에게 여러 작업을 맡길 수도 있고, 각자에게 작업을 하나씩 맡길 수도 있고, 두 방법을 섞어 쓸 수도 있습니다.</p>
+<p>한 사람이 여러 작업을 하나도 끝내지 않은 채 번갈아 가며 진행하는 것이 <em>동시성(concurrency)</em> 입니다. 동시성을 구현하는 방법 하나는 컴퓨터에 서로 다른 프로젝트 두 개를 체크아웃해 두고, 한 프로젝트가 지루해지거나 막히면 다른 프로젝트로 넘어가는 것과 비슷합니다. 한 사람이 두 작업을 정확히 같은 시간에 진행할 수는 없지만, 작업을 번갈아 가며 하나씩 진행하는 멀티태스킹은 할 수 있습니다(그림 17-1 참고).</p>
 <figure>
 <img src="img/trpl17-01.svg" class="center" alt="A diagram with stacked boxes labeled Task A and Task B, with diamonds in them representing subtasks. Arrows point from A1 to B1, B1 to A2, A2 to B2, B2 to A3, A3 to A4, and A4 to B3. The arrows between the subtasks cross the boxes between Task A and Task B." />
 <figcaption>Figure 17-1: A concurrent workflow, switching between Task A and Task B</figcaption>
 </figure>
-<p>팀이 각 구성원에게 하나의 작업을 맡겨 혼자서 작업하게 함으로써 작업 그룹을 분할할 때, 이것이 <em>병렬성(parallelism)</em> 입니다. 팀의 각 사람은 정확히 동시에 진전을 이룰 수 있습니다(그림 17-2 참조).</p>
+<p>팀원 각자가 작업을 하나씩 맡아 혼자 진행하는 식으로 여러 작업을 나누는 것이 <em>병렬성(parallelism)</em> 입니다. 팀원 각자가 정확히 같은 시간에 작업을 진행할 수 있습니다(그림 17-2 참고).</p>
 <figure>
 <img src="img/trpl17-02.svg" class="center" alt="A diagram with stacked boxes labeled Task A and Task B, with diamonds in them representing subtasks. Arrows point from A1 to A2, A2 to A3, A3 to A4, B1 to B2, and B2 to B3. No arrows cross between the boxes for Task A and Task B." />
 <figcaption>Figure 17-2: A parallel workflow, where work happens on Task A and Task B independently</figcaption>
 </figure>
-<p>In both of these workflows, you might have to coordinate between different tasks. Maybe you thought the task assigned to one person was totally independent from everyone else’s work, but it actually requires another person on the team to finish their task first. Some of the work could be done in parallel, but some of it was actually <em>serial</em>: it could only happen in a series, one task after the other, as in Figure 17-3.</p>
+<p>두 방식 모두 작업 간에 조율이 필요할 수 있습니다. 한 사람에게 맡긴 작업이 다른 사람의 작업과 완전히 독립적이라고 생각했는데, 알고 보니 다른 팀원이 먼저 자기 작업을 끝내야 하는 경우도 있습니다. 작업 일부는 병렬로 할 수 있지만, 일부는 사실 <em>직렬(serial)</em> 이었던 것입니다. 즉, 그림 17-3처럼 한 작업이 끝나야 다음 작업을 할 수 있는 식으로 차례대로만 진행할 수 있습니다.</p>
 <figure>
 <img src="img/trpl17-03.svg" class="center" alt="A diagram with stacked boxes labeled Task A and Task B, with diamonds in them representing subtasks. In Task A, arrows point from A1 to A2, from A2 to a pair of thick vertical lines like a “pause” symbol, and from that symbol to A3. In task B, arrows point from B1 to B2, from B2 to B3, from B3 to A3, and from B3 to B4." />
 <figcaption>Figure 17-3: A partially parallel workflow, where work happens on Task A and Task B independently until Task A3 is blocked on the results of Task B3.</figcaption>
 </figure>
-<p>마찬가지로, 자신의 작업 중 하나가 다른 작업에 의존한다는 것을 깨달을 수도 있습니다. 이제 여러분의 동시 작업도 직렬 작업이 되었습니다.</p>
-<p>병렬성과 동시성은 서로 교차할 수도 있습니다. 동료가 여러분의 작업 중 하나를 완료할 때까지 막혀 있다는 것을 알게 되면, 아마도 동료의 “차단을 해제“하기 위해 그 작업에 모든 노력을 집중할 것입니다. 여러분과 동료는 더 이상 병렬로 작업할 수 없으며, 여러분 또한 자신의 작업에 대해 더 이상 동시에 작업할 수 없습니다.</p>
-<p>소프트웨어와 하드웨어에서도 동일한 기본 역학이 작용합니다. 단일 CPU 코어가 있는 머신에서 CPU는 한 번에 하나의 작업만 수행할 수 있지만, 여전히 동시에 작동할 수 있습니다. 스레드, 프로세스, 비동기와 같은 도구를 사용하여 컴퓨터는 한 활동을 일시 중지하고 다른 활동으로 전환한 후 결국 다시 첫 번째 활동으로 돌아올 수 있습니다. 다중 CPU 코어가 있는 머신에서는 병렬로 작업을 수행할 수도 있습니다. 한 코어가 한 작업을 수행하는 동안 다른 코어가 완전히 무관한 작업을 수행할 수 있으며, 이러한 작업은 실제로 동시에 일어납니다.</p>
-<p>Running async code in Rust usually happens concurrently. Depending on the hardware, the operating system, and the async runtime we are using (more on async runtimes shortly), that concurrency may also use parallelism under the hood.</p>
-<p>이제 러스트에서 비동기 프로그래밍이 실제로 어떻게 작동하는지 자세히 살펴봅시다.</p>
+<p>마찬가지로 자신의 작업 하나가 자신의 다른 작업에 의존한다는 것을 알게 될 수도 있습니다. 그러면 동시에 진행하던 작업도 직렬이 됩니다.</p>
+<p>병렬성과 동시성은 서로 겹칠 수도 있습니다. 동료가 내 작업 하나가 끝날 때까지 막혀 있다는 것을 알게 되면, 아마 동료가 다시 일할 수 있도록 그 작업에 온 힘을 쏟을 것입니다. 그러면 나와 동료는 더 이상 병렬로 일할 수 없고, 나도 내 작업들을 더 이상 동시에 진행할 수 없습니다.</p>
+<p>소프트웨어와 하드웨어에서도 기본적으로 같은 원리가 적용됩니다. CPU 코어가 하나인 컴퓨터에서 CPU는 한 번에 하나의 연산만 할 수 있지만, 그래도 동시에 일할 수는 있습니다. 스레드, 프로세스, async 같은 도구를 사용하면 컴퓨터는 한 작업을 멈추고 다른 작업으로 넘어갔다가 결국 다시 처음 작업으로 돌아올 수 있습니다. CPU 코어가 여러 개인 컴퓨터에서는 병렬로 일할 수도 있습니다. 한 코어가 어떤 작업을 하는 동안 다른 코어는 전혀 관계없는 작업을 할 수 있고, 이 연산들은 실제로 같은 시간에 일어납니다.</p>
+<p>Rust에서 async 코드는 보통 동시적으로 실행됩니다. 하드웨어, 운영 체제, 그리고 사용하는 async 런타임(async 런타임은 곧 자세히 다룹니다)에 따라, 이 동시성은 내부적으로 병렬성을 활용하기도 합니다.</p>
+<p>이제 Rust에서 비동기 프로그래밍이 실제로 어떻게 동작하는지 자세히 알아봅시다.</p>
 
                     </main>
 

@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,17 +239,17 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="스마트-포인터"><a class="header" href="#스마트-포인터">스마트 포인터</a></h1>
-<p>A pointer is a general concept for a variable that contains an address in memory. This address refers to, or “points at,” some other data. The most common kind of pointer in Rust is a reference, which you learned about in Chapter 4. References are indicated by the <code>&amp;</code> symbol and borrow the value they point to. They don’t have any special capabilities other than referring to data, and they have no overhead.</p>
-<p><em>Smart pointers</em>, on the other hand, are data structures that act like a pointer but also have additional metadata and capabilities. The concept of smart pointers isn’t unique to Rust: Smart pointers originated in C++ and exist in other languages as well. Rust has a variety of smart pointers defined in the standard library that provide functionality beyond that provided by references. To explore the general concept, we’ll look at a couple of different examples of smart pointers, including a <em>reference counting</em> smart pointer type. This pointer enables you to allow data to have multiple owners by keeping track of the number of owners and, when no owners remain, cleaning up the data.</p>
-<p>In Rust, with its concept of ownership and borrowing, there is an additional difference between references and smart pointers: While references only borrow data, in many cases smart pointers <em>own</em> the data they point to.</p>
-<p>Smart pointers are usually implemented using structs. Unlike an ordinary struct, smart pointers implement the <code>Deref</code> and <code>Drop</code> traits. The <code>Deref</code> trait allows an instance of the smart pointer struct to behave like a reference so that you can write your code to work with either references or smart pointers. The <code>Drop</code> trait allows you to customize the code that’s run when an instance of the smart pointer goes out of scope. In this chapter, we’ll discuss both of these traits and demonstrate why they’re important to smart pointers.</p>
-<p>스마트 포인터 패턴은 러스트에서 자주 사용되는 일반적인 디자인 패턴이므로, 이번 장에서 모든 스마트 포인터를 다루지는 않을 것입니다. 많은 라이브러리들이 자신만의 스마트 포인터를 가지고 있으며, 여러분도 직접 작성할 수 있습니다. 우리는 표준 라이브러리에서 가장 일반적인 스마트 포인터들을 다룰 것입니다:</p>
+<p>포인터는 메모리 주소를 담고 있는 변수를 가리키는 일반적인 개념입니다. 이 주소는 다른 데이터를 참조합니다. 즉, 다른 데이터를 “가리킵니다”. Rust에서 가장 흔한 포인터는 4장에서 배운 참조입니다. 참조는 <code>&amp;</code> 기호로 나타내며, 가리키는 값을 빌립니다. 참조는 데이터를 참조하는 것 말고는 특별한 기능이 없고, 오버헤드도 없습니다.</p>
+<p>반면 <em>스마트 포인터(smart pointer)</em> 는 포인터처럼 동작하면서 메타데이터와 기능이 추가된 자료 구조입니다. 스마트 포인터는 Rust에만 있는 개념이 아닙니다. 스마트 포인터는 C++에서 시작되었고 다른 언어에도 있습니다. Rust의 표준 라이브러리에는 참조가 제공하는 것 이상의 기능을 제공하는 다양한 스마트 포인터가 정의되어 있습니다. 일반적인 개념을 알아보기 위해, <em>참조 카운팅(reference counting)</em> 스마트 포인터 타입을 비롯한 스마트 포인터의 예를 몇 가지 살펴보겠습니다. 이 포인터는 소유자의 수를 추적해서 데이터가 여러 소유자를 가질 수 있게 하고, 남은 소유자가 없으면 데이터를 정리합니다.</p>
+<p>소유권과 빌림 개념이 있는 Rust에서는 참조와 스마트 포인터 사이에 차이가 하나 더 있습니다. 참조는 데이터를 빌리기만 하지만, 스마트 포인터는 대부분 자신이 가리키는 데이터를 <em>소유</em> 합니다.</p>
+<p>스마트 포인터는 보통 구조체로 구현합니다. 일반 구조체와 달리 스마트 포인터는 <code>Deref</code> 와 <code>Drop</code> 트레이트를 구현합니다. <code>Deref</code> 트레이트는 스마트 포인터 구조체의 인스턴스가 참조처럼 동작하게 해서, 참조와 스마트 포인터 모두에 쓸 수 있는 코드를 작성할 수 있게 해 줍니다. <code>Drop</code> 트레이트를 사용하면 스마트 포인터의 인스턴스가 스코프를 벗어날 때 실행되는 코드를 원하는 대로 정할 수 있습니다. 이 장에서는 두 트레이트를 모두 살펴보고, 이 트레이트들이 스마트 포인터에 왜 중요한지 보여 드리겠습니다.</p>
+<p>스마트 포인터 패턴은 Rust에서 자주 쓰이는 일반적인 디자인 패턴이므로, 이 장에서 기존의 스마트 포인터를 모두 다루지는 않겠습니다. 많은 라이브러리에 자체 스마트 포인터가 있고, 직접 작성할 수도 있습니다. 여기서는 표준 라이브러리에서 가장 많이 쓰는 스마트 포인터를 다룹니다:</p>
 <ul>
-<li><code>Box&lt;T&gt;</code>, for allocating values on the heap</li>
-<li>다중 소유권을 가능하게 하는 참조 카운팅 타입인 <code>Rc&lt;T&gt;</code></li>
-<li>컴파일 타임이 아닌 런타임에 대여 규칙을 강제하는 타입인 <code>RefCell&lt;T&gt;</code> 를 통해 접근하는 <code>Ref&lt;T&gt;</code> 와 <code>RefMut&lt;T&gt;</code></li>
+<li>힙에 값을 할당하는 <code>Box&lt;T&gt;</code></li>
+<li>여러 소유자를 가능하게 하는 참조 카운팅 타입 <code>Rc&lt;T&gt;</code></li>
+<li>빌림 규칙을 컴파일 타임이 아니라 런타임에 강제하는 타입인 <code>RefCell&lt;T&gt;</code> 를 통해 접근하는 <code>Ref&lt;T&gt;</code> 와 <code>RefMut&lt;T&gt;</code></li>
 </ul>
-<p>In addition, we’ll cover the <em>interior mutability</em> pattern where an immutable type exposes an API for mutating an interior value. We’ll also discuss reference cycles: how they can leak memory and how to prevent them.</p>
+<p>또한 불변 타입이 안쪽 값을 변경하는 API를 제공하는 <em>내부 가변성(interior mutability)</em> 패턴을 다룹니다. 그리고 순환 참조가 무엇인지, 순환 참조가 어떻게 메모리 누수를 일으키는지, 어떻게 막을 수 있는지도 살펴봅니다.</p>
 <p>시작해 봅시다!</p>
 
                     </main>

@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -241,67 +241,67 @@
                         <!-- Old headings. Do not remove or links may break. -->
 <p><a id="yielding"></a></p>
 <h3 id="런타임에-제어권-양보하기"><a class="header" href="#런타임에-제어권-양보하기">런타임에 제어권 양보하기</a></h3>
-<p>Recall from the <a href="ch17-01-futures-and-syntax.html#our-first-async-program">“Our First Async Program”</a><!-- ignore --> section that at each await point, Rust gives a runtime a chance to pause the task and switch to another one if the future being awaited isn’t ready. The inverse is also true: Rust <em>only</em> pauses async blocks and hands control back to a runtime at an await point. Everything between await points is synchronous.</p>
-<p>이는 만약 여러분이 await 지점이 없는 비동기 블록에서 많은 작업을 수행한다면, 해당 퓨처가 다른 모든 퓨처의 진행을 차단하게 됨을 의미합니다. 때때로 이를 한 퓨처가 다른 퓨처를 <em>굶주리게(starving)</em> 한다고 표현하기도 합니다. 어떤 경우에는 큰 문제가 아닐 수도 있습니다. 하지만 비용이 많이 드는 설정이나 오래 걸리는 작업을 수행하거나, 특정 작업을 무기한 계속하는 퓨처가 있는 경우라면, 언제 어디서 런타임에 제어권을 넘겨줄지 생각해야 합니다.</p>
-<p>Let’s simulate a long-running operation to illustrate the starvation problem, then explore how to solve it. Listing 17-14 introduces a <code>slow</code> function.</p>
+<p><a href="ch17-01-futures-and-syntax.html#our-first-async-program">“첫 번째 async 프로그램”</a><!-- ignore --> 섹션에서 봤듯이, Rust는 각 await 지점에서 기다리는 퓨처가 준비되지 않았다면 런타임이 태스크를 멈추고 다른 태스크로 전환할 기회를 줍니다. 그 반대도 마찬가지입니다. Rust는 <em>오직</em> await 지점에서만 async 블록을 멈추고 런타임에 제어권을 돌려줍니다. await 지점 사이의 코드는 모두 동기적으로 실행됩니다.</p>
+<p>즉, await 지점 없이 async 블록에서 많은 일을 하면 그 퓨처가 다른 퓨처의 진행을 모두 막게 됩니다. 이를 두고 한 퓨처가 다른 퓨처를 <em>굶긴다(starving)</em> 고 표현하기도 합니다. 경우에 따라서는 별문제가 아닐 수도 있습니다. 하지만 비용이 큰 초기 설정이나 오래 걸리는 작업을 하거나, 어떤 작업을 끝없이 계속하는 퓨처가 있다면, 언제 어디서 런타임에 제어권을 돌려줄지 생각해야 합니다.</p>
+<p>오래 걸리는 작업을 흉내 내서 기아(starvation) 문제를 보여 주고, 이를 해결하는 방법을 알아봅시다. 목록 17-14에서는 <code>slow</code> 함수를 소개합니다.</p>
 <figure class="listing" id="listing-17-14">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::{thread, time::Duration};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
-</span><span class="boring">        // 나중에 여기서 `slow` 를 호출할 것입니다
+</span><span class="boring">        // 나중에 여기서 `slow` 를 호출합니다
 </span><span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>fn slow(name: &amp;str, ms: u64) {
     thread::sleep(Duration::from_millis(ms));
-    println!("' {name}'이 {ms}ms 동안 실행되었습니다");
+    println!("'{name}' ran for {ms}ms");
 }</code></pre>
 <figcaption><a href="#listing-17-14">Listing 17-14</a>: Using <code>thread::sleep</code> to simulate slow operations</figcaption>
 </figure>
-<p>이 코드는 <code>trpl::sleep</code> 대신 <code>std::thread::sleep</code> 을 사용하여 <code>slow</code> 를 호출할 때 현재 스레드가 수 밀리초 동안 차단되도록 합니다. 우리는 <code>slow</code> 를 사용하여 실행 시간이 길고 차단되는 실제 작업을 대신할 수 있습니다.</p>
-<p>In Listing 17-15, we use <code>slow</code> to emulate doing this kind of CPU-bound work in a pair of futures.</p>
+<p>이 코드는 <code>trpl::sleep</code> 대신 <code>std::thread::sleep</code> 을 사용하므로, <code>slow</code> 를 호출하면 현재 스레드가 몇 밀리초 동안 블록됩니다. <code>slow</code> 는 오래 걸리면서 블로킹하는 실제 작업을 대신하는 용도로 쓸 수 있습니다.</p>
+<p>목록 17-15에서는 <code>slow</code> 를 사용해 퓨처 두 개에서 이런 CPU 바운드 작업을 하는 상황을 흉내 냅니다.</p>
 <figure class="listing" id="listing-17-15">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::{thread, time::Duration};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let a = async {
-            println!("'a'가 시작되었습니다.");
+            println!("'a' started.");
             slow("a", 30);
             slow("a", 10);
             slow("a", 20);
             trpl::sleep(Duration::from_millis(50)).await;
-            println!("'a'가 끝났습니다.");
+            println!("'a' finished.");
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let b = async {
-            println!("'b'가 시작되었습니다.");
+            println!("'b' started.");
             slow("b", 75);
             slow("b", 10);
             slow("b", 15);
             slow("b", 350);
             trpl::sleep(Duration::from_millis(50)).await;
-            println!("'b' 완료됨.");
+            println!("'b' finished.");
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         trpl::select(a, b).await;
 <span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn slow(name: &amp;str, ms: u64) {
 </span><span class="boring">    thread::sleep(Duration::from_millis(ms));
-</span><span class="boring">    println!("' {name}'이 {ms}ms 동안 실행되었습니다");
+</span><span class="boring">    println!("'{name}' ran for {ms}ms");
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-15">Listing 17-15</a>: Calling the <code>slow</code> function to simulate slow operations</figcaption>
 </figure>
-<p>Each future hands control back to the runtime only <em>after</em> carrying out a bunch of slow operations. If you run this code, you will see this output:</p>
+<p>각 퓨처는 느린 작업을 여러 번 수행한 <em>뒤에야</em> 런타임에 제어권을 돌려줍니다. 이 코드를 실행하면 다음과 같이 출력됩니다:</p>
 <!-- manual-regeneration
 cd listings/ch17-async-await/listing-17-15/
 cargo run
@@ -318,31 +318,31 @@ copy just the output
 'b' ran for 350ms
 'a' finished.
 </code></pre>
-<p>As with Listing 17-5 where we used <code>trpl::select</code> to race futures fetching two URLs, <code>select</code> still finishes as soon as <code>a</code> is done. There’s no interleaving between the calls to <code>slow</code> in the two futures, though. The <code>a</code> future does all of its work until the <code>trpl::sleep</code> call is awaited, then the <code>b</code> future does all of its work until its own <code>trpl::sleep</code> call is awaited, and finally the <code>a</code> future completes. To allow both futures to make progress between their slow tasks, we need await points so we can hand control back to the runtime. That means we need something we can await!</p>
-<p>We can already see this kind of handoff happening in Listing 17-15: if we removed the <code>trpl::sleep</code> at the end of the <code>a</code> future, it would complete without the <code>b</code> future running <em>at all</em>. Let’s try using the <code>trpl::sleep</code> function as a starting point for letting operations switch off making progress, as shown in Listing 17-16.</p>
+<p>두 URL을 가져오는 퓨처를 <code>trpl::select</code> 로 경주시킨 목록 17-5와 마찬가지로, <code>select</code> 는 <code>a</code> 가 끝나자마자 끝납니다. 하지만 두 퓨처의 <code>slow</code> 호출이 서로 번갈아 실행되지는 않습니다. <code>a</code> 퓨처는 <code>trpl::sleep</code> 호출을 기다릴 때까지 자기 일을 전부 하고, 그다음 <code>b</code> 퓨처가 자신의 <code>trpl::sleep</code> 호출을 기다릴 때까지 자기 일을 전부 하고, 마지막으로 <code>a</code> 퓨처가 끝납니다. 두 퓨처가 느린 작업 사이사이에 번갈아 진행되게 하려면, 런타임에 제어권을 돌려줄 수 있는 await 지점이 필요합니다. 즉, 기다릴 수 있는 무언가가 필요합니다!</p>
+<p>목록 17-15에서도 이미 이런 제어권 넘기기를 볼 수 있습니다. <code>a</code> 퓨처 끝에 있는 <code>trpl::sleep</code> 을 없애면, <code>b</code> 퓨처는 <em>전혀</em> 실행되지 않은 채 <code>a</code> 가 끝날 것입니다. 목록 17-16처럼 일단 <code>trpl::sleep</code> 함수를 써서 작업들이 번갈아 진행되게 해 봅시다.</p>
 <figure class="listing" id="listing-17-16">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::{thread, time::Duration};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let one_ms = Duration::from_millis(1);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let a = async {
-            println!("'a'가 시작되었습니다.");
+            println!("'a' started.");
             slow("a", 30);
             trpl::sleep(one_ms).await;
             slow("a", 10);
             trpl::sleep(one_ms).await;
             slow("a", 20);
             trpl::sleep(one_ms).await;
-            println!("'a'가 끝났습니다.");
+            println!("'a' finished.");
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let b = async {
-            println!("'b'가 시작되었습니다.");
+            println!("'b' started.");
             slow("b", 75);
             trpl::sleep(one_ms).await;
             slow("b", 10);
@@ -351,20 +351,20 @@ copy just the output
             trpl::sleep(one_ms).await;
             slow("b", 350);
             trpl::sleep(one_ms).await;
-            println!("'b' 완료됨.");
+            println!("'b' finished.");
         };
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">        trpl::select(a, b).await;
 </span><span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn slow(name: &amp;str, ms: u64) {
 </span><span class="boring">    thread::sleep(Duration::from_millis(ms));
-</span><span class="boring">    println!("' {name}'이 {ms}ms 동안 실행되었습니다");
+</span><span class="boring">    println!("'{name}' ran for {ms}ms");
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-16">Listing 17-16</a>: Using <code>trpl::sleep</code> to let operations switch off making progress</figcaption>
 </figure>
-<p>We’ve added <code>trpl::sleep</code> calls with await points between each call to <code>slow</code>. Now the two futures’ work is interleaved:</p>
+<p><code>slow</code> 호출 사이마다 await 지점이 있는 <code>trpl::sleep</code> 호출을 넣었습니다. 이제 두 퓨처의 작업이 번갈아 실행됩니다:</p>
 <!-- manual-regeneration
 cd listings/ch17-async-await/listing-17-16
 cargo run
@@ -380,29 +380,29 @@ copy just the output
 'b' ran for 15ms
 'a' finished.
 </code></pre>
-<p><code>a</code> 퓨처는 <code>trpl::sleep</code> 을 호출하기 전에 <code>slow</code> 를 호출하므로 제어권을 <code>b</code> 에 넘겨주기 전까지 잠시 동안 실행되지만, 그 이후로는 한 퓨처가 await 지점에 도달할 때마다 두 퓨처가 번갈아 가며 실행됩니다. 이 경우에는 모든 <code>slow</code> 호출 뒤에 그렇게 했지만, 우리에게 가장 적합한 방식으로 작업을 나눌 수 있습니다.<code>a</code> 퓨처는 <code>trpl::sleep</code> 을 호출하기 전에 <code>slow</code> 를 호출하므로 제어권을 <code>b</code> 에 넘겨주기 전까지 잠시 동안 실행되지만, 그 이후로는 한 퓨처가 await 지점에 도달할 때마다 두 퓨처가 번갈아 가며 실행됩니다. 이 경우에는 모든 <code>slow</code> 호출 뒤에 그렇게 했지만, 우리에게 가장 적합한 방식으로 작업을 나눌 수 있습니다.</p>
-<p>We don’t really want to <em>sleep</em> here, though: we want to make progress as fast as we can. We just need to hand back control to the runtime. We can do that directly, using the <code>trpl::yield_now</code> function. In Listing 17-17, we replace all those <code>trpl::sleep</code> calls with <code>trpl::yield_now</code>.</p>
+<p><code>a</code> 퓨처는 <code>trpl::sleep</code> 을 호출하기 전에 <code>slow</code> 를 먼저 호출하므로, <code>b</code> 에게 제어권을 넘기기 전까지 잠깐 동안은 혼자 실행됩니다. 하지만 그 뒤로는 두 퓨처 중 하나가 await 지점에 도달할 때마다 번갈아 실행됩니다. 여기서는 <code>slow</code> 를 호출할 때마다 그렇게 했지만, 작업은 원하는 대로 가장 알맞은 방식으로 나눌 수 있습니다.</p>
+<p>하지만 여기서 정말로 <em>잠들고</em> 싶은 것은 아닙니다. 가능한 한 빨리 진행하고 싶고, 런타임에 제어권을 돌려주기만 하면 됩니다. <code>trpl::yield_now</code> 함수를 쓰면 이를 바로 할 수 있습니다. 목록 17-17에서는 <code>trpl::sleep</code> 호출을 모두 <code>trpl::yield_now</code> 로 바꿉니다.</p>
 <figure class="listing" id="listing-17-17">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::{thread, time::Duration};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let a = async {
-            println!("'a'가 시작되었습니다.");
+            println!("'a' started.");
             slow("a", 30);
             trpl::yield_now().await;
             slow("a", 10);
             trpl::yield_now().await;
             slow("a", 20);
             trpl::yield_now().await;
-            println!("'a'가 끝났습니다.");
+            println!("'a' finished.");
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let b = async {
-            println!("'b'가 시작되었습니다.");
+            println!("'b' started.");
             slow("b", 75);
             trpl::yield_now().await;
             slow("b", 10);
@@ -411,115 +411,115 @@ copy just the output
             trpl::yield_now().await;
             slow("b", 350);
             trpl::yield_now().await;
-            println!("'b' 완료됨.");
+            println!("'b' finished.");
         };
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">        trpl::select(a, b).await;
 </span><span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn slow(name: &amp;str, ms: u64) {
 </span><span class="boring">    thread::sleep(Duration::from_millis(ms));
-</span><span class="boring">    println!("' {name}'이 {ms}ms 동안 실행되었습니다");
+</span><span class="boring">    println!("'{name}' ran for {ms}ms");
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-17">Listing 17-17</a>: Using <code>yield_now</code> to let operations switch off making progress</figcaption>
 </figure>
-<p>이 코드는 실제 의도를 더 명확하게 나타낼 뿐만 아니라, <code>sleep</code> 을 사용하는 것보다 상당히 빠를 수 있습니다. 왜냐하면 <code>sleep</code> 에서 사용하는 것과 같은 타이머는 종종 정밀도에 한계가 있기 때문입니다. 예를 들어 우리가 사용하는 <code>sleep</code> 버전은 1나노초의 <code>Duration</code> 을 전달하더라도 항상 최소 1밀리초 동안 잠을 잡니다. 다시 말하지만, 현대의 컴퓨터는 <em>빠릅니다</em>: 1밀리초 동안 많은 일을 할 수 있습니다!</p>
-<p>This means that async can be useful even for compute-bound tasks, depending on what else your program is doing, because it provides a useful tool for structuring the relationships between different parts of the program (but at a cost of the overhead of the async state machine). This is a form of <em>cooperative multitasking</em>, where each future has the power to determine when it hands over control via await points. Each future therefore also has the responsibility to avoid blocking for too long. In some Rust-based embedded operating systems, this is the <em>only</em> kind of multitasking!</p>
-<p>물론 실제 코드에서는 모든 줄마다 함수 호출과 await 지점을 교대로 배치하지는 않을 것입니다. 이런 식으로 제어권을 양보하는 것이 상대적으로 비용이 적게 들긴 하지만, 공짜는 아닙니다. 많은 경우 계산 위주의 작업을 나누려고 시도하는 것이 작업을 상당히 느리게 만들 수 있으므로, 때로는 <em>전체적인</em> 성능을 위해 작업이 잠시 차단되도록 두는 것이 더 나을 수도 있습니다. 항상 여러분의 코드가 실제로 성능 병목 현상을 일으키는 부분이 어디인지 측정해 보세요. 하지만 만약 동시적으로 일어날 것이라고 예상했던 많은 작업들이 직렬로 일어나고 있는 것을 보고 있다면, 이러한 근본적인 역학 관계를 염두에 두는 것이 중요합니다!</p>
-<h3 id="우리만의-비동기-추상화-구축하기"><a class="header" href="#우리만의-비동기-추상화-구축하기">우리만의 비동기 추상화 구축하기</a></h3>
-<p>우리는 또한 퓨처들을 함께 조합하여 새로운 패턴을 만들 수도 있습니다. 예를 들어, 우리가 이미 가지고 있는 비동기 빌딩 블록들로 <code>timeout</code> 함수를 만들 수 있습니다. 작업을 마치면, 그 결과는 더 많은 비동기 추상화를 만드는 데 사용할 수 있는 또 다른 빌딩 블록이 될 것입니다.</p>
-<p>Listing 17-18 shows how we would expect this <code>timeout</code> to work with a slow future.</p>
+<p>이 코드는 실제 의도를 더 분명하게 드러낼 뿐만 아니라 <code>sleep</code> 을 쓸 때보다 훨씬 빠를 수 있습니다. <code>sleep</code> 이 쓰는 것 같은 타이머는 얼마나 짧은 시간 단위까지 다룰 수 있는지에 한계가 있는 경우가 많기 때문입니다. 예를 들어 우리가 쓰는 <code>sleep</code> 은 1나노초짜리 <code>Duration</code> 을 넘겨도 항상 최소 1밀리초 동안 잠듭니다. 다시 말하지만, 현대 컴퓨터는 <em>빠릅니다</em>. 1밀리초 동안 할 수 있는 일이 아주 많습니다!</p>
+<p>이는 프로그램이 다른 무슨 일을 하느냐에 따라 연산 바운드 작업에도 async가 유용할 수 있다는 뜻입니다. async는 프로그램의 여러 부분 사이의 관계를 구조화하는 유용한 도구를 제공하기 때문입니다(다만 async 상태 머신의 오버헤드라는 비용이 따릅니다). 이는 <em>협력적 멀티태스킹(cooperative multitasking)</em> 의 한 형태로, 각 퓨처가 await 지점을 통해 언제 제어권을 넘길지 스스로 정할 수 있습니다. 따라서 각 퓨처에는 너무 오래 블록하지 않을 책임도 있습니다. Rust 기반의 일부 임베디드 운영 체제에서는 이것이 <em>유일한</em> 멀티태스킹 방식입니다!</p>
+<p>물론 실제 코드에서는 보통 모든 줄마다 함수 호출과 await 지점을 번갈아 두지는 않습니다. 이런 식으로 제어권을 양보하는 비용은 비교적 작지만 공짜는 아닙니다. 연산 바운드 작업을 쪼개려다가 오히려 훨씬 느려지는 경우도 많으므로, <em>전체</em> 성능을 생각하면 작업이 잠깐 블록되도록 두는 편이 나을 때도 있습니다. 항상 측정해서 코드의 실제 성능 병목이 어디인지 확인하세요. 그래도 동시에 일어나리라 기대했던 작업이 줄줄이 순서대로 실행되는 것을 <em>보게 된다면</em>, 이런 기본 원리를 꼭 떠올려야 합니다!</p>
+<h3 id="async-추상화-직접-만들기"><a class="header" href="#async-추상화-직접-만들기">async 추상화 직접 만들기</a></h3>
+<p>퓨처를 조합해서 새로운 패턴을 만들 수도 있습니다. 예를 들어 이미 갖고 있는 async 구성 요소로 <code>timeout</code> 함수를 만들 수 있습니다. 다 만들고 나면, 그 결과물도 더 많은 async 추상화를 만드는 데 쓸 수 있는 또 하나의 구성 요소가 됩니다.</p>
+<p>목록 17-18은 이 <code>timeout</code> 이 느린 퓨처와 함께 어떻게 동작해야 하는지 보여 줍니다.</p>
 <figure class="listing" id="listing-17-18">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore does_not_compile"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let slow = async {
             trpl::sleep(Duration::from_secs(5)).await;
-            "마침내 완료됨"
+            "Finally finished"
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         match timeout(slow, Duration::from_secs(2)).await {
-            Ok(message) =&gt; println!("' {message}'로 성공했습니다"),
+            Ok(message) =&gt; println!("Succeeded with '{message}'"),
             Err(duration) =&gt; {
-                println!({}초 후 실패했습니다, duration.as_secs())
+                println!("Failed after {} seconds", duration.as_secs())
             }
         }
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-18">Listing 17-18</a>: Using our imagined <code>timeout</code> to run a slow operation with a time limit</figcaption>
 </figure>
-<p>이를 구현해 봅시다! 시작하기 위해, <code>timeout</code> 의 API에 대해 생각해 봅시다:</p>
+<p>구현해 봅시다! 먼저 <code>timeout</code> 의 API를 생각해 봅시다:</p>
 <ul>
-<li>우리가 그것을 기다릴(await) 수 있도록 그 자체로 비동기 함수여야 합니다.</li>
-<li>첫 번째 매개변수는 실행할 퓨처여야 합니다. 어떤 퓨처와도 함께 작동할 수 있도록 제네릭으로 만들 수 있습니다.</li>
-<li>두 번째 매개변수는 대기할 최대 시간입니다. <code>Duration</code> 을 사용하면 <code>trpl::sleep</code> 에 전달하기 쉬울 것입니다.</li>
-<li>이것은 <code>Result</code> 를 반환해야 합니다. 만약 퓨처가 성공적으로 완료되면, <code>Result</code> 는 퓨처가 생성한 값과 함께 <code>Ok</code> 가 될 것입니다. 만약 타임아웃이 먼저 경과하면, <code>Result</code> 는 타임아웃이 대기한 시간과 함께 <code>Err</code> 가 될 것입니다.</li>
+<li>기다릴 수 있도록 그 자체가 async 함수여야 합니다.</li>
+<li>첫 번째 매개변수는 실행할 퓨처여야 합니다. 어떤 퓨처와도 쓸 수 있도록 제네릭으로 만들 수 있습니다.</li>
+<li>두 번째 매개변수는 최대 대기 시간입니다. <code>Duration</code> 을 쓰면 <code>trpl::sleep</code> 에 넘기기 쉽습니다.</li>
+<li><code>Result</code> 를 반환해야 합니다. 퓨처가 성공적으로 끝나면 <code>Result</code> 는 퓨처가 만든 값을 담은 <code>Ok</code> 가 됩니다. 시간 제한이 먼저 지나면 <code>Result</code> 는 기다린 시간을 담은 <code>Err</code> 가 됩니다.</li>
 </ul>
-<p>Listing 17-19 shows this declaration.</p>
+<p>목록 17-19가 이 선언입니다.</p>
 <!-- This is not tested because it intentionally does not compile. -->
 <figure class="listing" id="listing-17-19">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore does_not_compile"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span><span class="boring">        let slow = async {
 </span><span class="boring">            trpl::sleep(Duration::from_secs(5)).await;
-</span><span class="boring">            "마침내 완료됨"
+</span><span class="boring">            "Finally finished"
 </span><span class="boring">        };
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        match timeout(slow, Duration::from_secs(2)).await {
-</span><span class="boring">            Ok(message) =&gt; println!("' {message}'로 성공했습니다"),
+</span><span class="boring">            Ok(message) =&gt; println!("Succeeded with '{message}'"),
 </span><span class="boring">            Err(duration) =&gt; {
-</span><span class="boring">                println!({}초 후 실패했습니다, duration.as_secs())
+</span><span class="boring">                println!("Failed after {} seconds", duration.as_secs())
 </span><span class="boring">            }
 </span><span class="boring">        }
 </span><span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>async fn timeout&lt;F: Future&gt;(
     future_to_try: F,
     max_time: Duration,
 ) -&gt; Result&lt;F::Output, Duration&gt; {
-    // 여기에 우리의 구현이 들어갈 것입니다!
+    // 여기에 구현이 들어갑니다!
 }</code></pre>
 <figcaption><a href="#listing-17-19">Listing 17-19</a>: Defining the signature of <code>timeout</code></figcaption>
 </figure>
-<p>That satisfies our goals for the types. Now let’s think about the <em>behavior</em> we need: we want to race the future passed in against the duration. We can use <code>trpl::sleep</code> to make a timer future from the duration, and use <code>trpl::select</code> to run that timer with the future the caller passes in.</p>
-<p>In Listing 17-20, we implement <code>timeout</code> by matching on the result of awaiting <code>trpl::select</code>.</p>
+<p>타입에 관한 목표는 이것으로 충족됩니다. 이제 필요한 <em>동작</em> 을 생각해 봅시다. 넘겨받은 퓨처를 주어진 시간과 경주시키면 됩니다. <code>trpl::sleep</code> 으로 주어진 시간짜리 타이머 퓨처를 만들고, <code>trpl::select</code> 로 호출자가 넘긴 퓨처와 그 타이머를 함께 실행하면 됩니다.</p>
+<p>목록 17-20에서는 <code>trpl::select</code> 를 기다린 결과에 대해 매칭해서 <code>timeout</code> 을 구현합니다.</p>
 <figure class="listing" id="listing-17-20">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>use trpl::Either;
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 // --생략--
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 <span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span><span class="boring">        let slow = async {
 </span><span class="boring">            trpl::sleep(Duration::from_secs(5)).await;
-</span><span class="boring">            "마침내 완료됨"
+</span><span class="boring">            "Finally finished"
 </span><span class="boring">        };
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        match timeout(slow, Duration::from_secs(2)).await {
-</span><span class="boring">            Ok(message) =&gt; println!("' {message}'로 성공했습니다"),
+</span><span class="boring">            Ok(message) =&gt; println!("Succeeded with '{message}'"),
 </span><span class="boring">            Err(duration) =&gt; {
-</span><span class="boring">                println!({}초 후 실패했습니다, duration.as_secs())
+</span><span class="boring">                println!("Failed after {} seconds", duration.as_secs())
 </span><span class="boring">            }
 </span><span class="boring">        }
 </span><span class="boring">    });
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>async fn timeout&lt;F: Future&gt;(
     future_to_try: F,
     max_time: Duration,
@@ -531,14 +531,14 @@ copy just the output
 }</code></pre>
 <figcaption><a href="#listing-17-20">Listing 17-20</a>: Defining <code>timeout</code> with <code>select</code> and <code>sleep</code></figcaption>
 </figure>
-<p>The implementation of <code>trpl::select</code> is not fair: it always polls arguments in the order in which they are passed (other <code>select</code> implementations will randomly choose which argument to poll first). Thus, we pass <code>future_to_try</code> to <code>select</code> first so it gets a chance to complete even if <code>max_time</code> is a very short duration. If <code>future_to_try</code> finishes first, <code>select</code> will return <code>Left</code> with the output from <code>future_to_try</code>. If <code>timer</code> finishes first, <code>select</code> will return <code>Right</code> with the timer’s output of <code>()</code>.</p>
-<p>만약 <code>future_to_try</code> 가 성공하여 <code>Left(output)</code> 을 얻으면, <code>Ok(output)</code> 을 반환합니다. 대신 슬립 타이머가 경과하여 <code>Right(())</code> 를 얻으면, <code>_</code> 로 <code>()</code> 를 무시하고 대신 <code>Err(max_time)</code> 을 반환합니다.</p>
-<p>이로써 우리는 다른 두 비동기 헬퍼로 구축된 작동하는 <code>timeout</code> 을 갖게 되었습니다. 코드를 실행하면 타임아웃 후에 실패 모드가 출력될 것입니다.</p>
+<p><code>trpl::select</code> 의 구현은 공정하지 않습니다. 항상 인수를 넘겨받은 순서대로 폴링합니다(다른 <code>select</code> 구현은 어떤 인수를 먼저 폴링할지 무작위로 고릅니다). 그래서 <code>max_time</code> 이 아주 짧더라도 <code>future_to_try</code> 가 끝날 기회를 얻을 수 있도록 <code>future_to_try</code> 를 <code>select</code> 에 먼저 넘깁니다. <code>future_to_try</code> 가 먼저 끝나면 <code>select</code> 는 <code>future_to_try</code> 의 출력을 담은 <code>Left</code> 를 반환합니다. <code>timer</code> 가 먼저 끝나면 <code>select</code> 는 타이머의 출력인 <code>()</code> 를 담은 <code>Right</code> 를 반환합니다.</p>
+<p><code>future_to_try</code> 가 성공해서 <code>Left(output)</code> 을 얻으면 <code>Ok(output)</code> 을 반환합니다. 대신 슬립 타이머가 먼저 끝나서 <code>Right(())</code> 를 얻으면, <code>_</code> 로 <code>()</code> 를 무시하고 <code>Err(max_time)</code> 을 반환합니다.</p>
+<p>이렇게 다른 async 도우미 두 개로 동작하는 <code>timeout</code> 을 만들었습니다. 코드를 실행하면 시간 제한이 지난 뒤 실패 메시지가 출력됩니다:</p>
 <pre><code class="language-text">Failed after 2 seconds
 </code></pre>
-<p>Because futures compose with other futures, you can build really powerful tools using smaller async building blocks. For example, you can use this same approach to combine timeouts with retries, and in turn use those with operations such as network calls (such as those in Listing 17-5).</p>
-<p>In practice, you’ll usually work directly with <code>async</code> and <code>await</code>, and secondarily with functions such as <code>select</code> and macros such as the <code>join!</code> macro to control how the outermost futures are executed.</p>
-<p>We’ve now seen a number of ways to work with multiple futures at the same time. Up next, we’ll look at how we can work with multiple futures in a sequence over time with <em>streams</em>.</p>
+<p>퓨처는 다른 퓨처와 조합할 수 있으므로, 작은 async 구성 요소로 정말 강력한 도구를 만들 수 있습니다. 예를 들어 같은 방법으로 시간 제한과 재시도를 결합하고, 이를 다시 (목록 17-5에서처럼) 네트워크 호출 같은 작업에 활용할 수 있습니다.</p>
+<p>실제로는 보통 <code>async</code> 와 <code>await</code> 를 직접 쓰고, 가장 바깥쪽 퓨처들이 실행되는 방식을 제어할 때는 <code>select</code> 같은 함수나 <code>join!</code> 매크로 같은 매크로를 보조적으로 쓰게 됩니다.</p>
+<p>지금까지 여러 퓨처를 동시에 다루는 여러 가지 방법을 살펴봤습니다. 다음으로는 <em>스트림(stream)</em> 을 사용해 시간에 따라 차례로 이어지는 여러 퓨처를 다루는 방법을 알아보겠습니다.</p>
 
                     </main>
 

@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,137 +239,137 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h2 id="구조체를-사용한-예제-프로그램"><a class="header" href="#구조체를-사용한-예제-프로그램">구조체를 사용한 예제 프로그램</a></h2>
-<p>To understand when we might want to use structs, let’s write a program that calculates the area of a rectangle. We’ll start by using single variables and then refactor the program until we’re using structs instead.</p>
-<p>픽셀 단위로 지정된 사각형의 가로와 세로를 받아서 사각형의 넓이를 계산하는 <em>rectangles</em> 라는 새 바이너리 프로젝트를 Cargo로 만들어 봅시다. 목록 5-8은 우리 프로젝트의 <em>src/main.rs</em> 에서 바로 그 작업을 수행하는 한 가지 방법을 보여주는 짧은 프로그램입니다.</p>
+<p>어떤 경우에 구조체를 쓰면 좋은지 알아보기 위해, 사각형의 넓이를 계산하는 프로그램을 작성해 봅시다. 처음에는 변수만 사용해서 만들고, 그다음 구조체를 사용하도록 프로그램을 리팩터링해 나가겠습니다.</p>
+<p>Cargo로 <em>rectangles</em> 라는 새 바이너리 프로젝트를 만들어 봅시다. 이 프로그램은 픽셀 단위로 지정한 사각형의 너비와 높이를 받아 넓이를 계산합니다. 목록 5-8은 프로젝트의 <em>src/main.rs</em> 에서 이를 구현하는 한 가지 방법을 보여 주는 짧은 프로그램입니다.</p>
 <figure class="listing" id="listing-5-8">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024">fn main() {
     let width1 = 30;
     let height1 = 50;
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     println!(
-        "사각형의 넓이는 {} 제곱 픽셀입니다.",
+        "The area of the rectangle is {} square pixels.",
         area(width1, height1)
     );
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn area(width: u32, height: u32) -&gt; u32 {
     width * height
 }</code></pre>
 <figcaption><a href="#listing-5-8">Listing 5-8</a>: Calculating the area of a rectangle specified by separate width and height variables</figcaption>
 </figure>
-<p>이제 <code>cargo run</code> 을 사용하여 이 프로그램을 실행해 보세요:</p>
+<p>이제 <code>cargo run</code> 으로 이 프로그램을 실행해 보세요:</p>
 <pre><code class="language-console">$ cargo run
    Compiling rectangles v0.1.0 (file:///projects/rectangles)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s
      Running `target/debug/rectangles`
 The area of the rectangle is 1500 square pixels.
 </code></pre>
-<p>이 코드는 각 차수를 인수로 <code>area</code> 함수를 호출하여 사각형의 넓이를 계산하는 데 성공하지만, 이 코드를 더 명확하고 읽기 쉽게 만들기 위해 더 많은 일을 할 수 있습니다.</p>
-<p>이 코드의 문제는 <code>area</code> 의 시그니처에서 분명하게 드러납니다:</p>
+<p>이 코드는 너비와 높이를 각각 넘겨 <code>area</code> 함수를 호출함으로써 사각형의 넓이를 잘 계산합니다. 하지만 이 코드를 더 명확하고 읽기 쉽게 만들 여지가 있습니다.</p>
+<p>이 코드의 문제는 <code>area</code> 의 시그니처를 보면 분명히 드러납니다:</p>
 <pre><code class="language-rust ignore"><span class="boring">fn main() {
 </span><span class="boring">    let width1 = 30;
 </span><span class="boring">    let height1 = 50;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    println!(
-</span><span class="boring">        "사각형의 넓이는 {} 제곱 픽셀입니다.",
+</span><span class="boring">        "The area of the rectangle is {} square pixels.",
 </span><span class="boring">        area(width1, height1)
 </span><span class="boring">    );
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>fn area(width: u32, height: u32) -&gt; u32 {
 <span class="boring">    width * height
 </span><span class="boring">}</span></code></pre>
-<p><code>area</code> 함수는 하나의 사각형 넓이를 계산하도록 되어 있지만, 우리가 작성한 함수는 두 개의 매개변수를 가지고 있으며, 프로그램의 어느 곳에서도 이 매개변수들이 서로 관련되어 있다는 것이 명확하지 않습니다. 가로와 세로를 하나로 그룹화하는 것이 더 읽기 쉽고 관리하기 쉬울 것입니다. 우리는 이미 3장의 <a href="ch03-02-data-types.html#the-tuple-type">“튜플 타입”</a><!-- ignore --> 섹션에서 튜플을 사용하여 이를 수행할 수 있는 한 가지 방법을 논의했습니다.</p>
+<p><code>area</code> 함수는 사각형 하나의 넓이를 계산해야 하는데, 우리가 작성한 함수는 매개변수가 두 개이고, 이 두 매개변수가 서로 관련이 있다는 것이 프로그램 어디에도 드러나지 않습니다. 너비와 높이를 하나로 묶으면 코드를 읽고 관리하기가 더 쉬워질 것입니다. 이렇게 묶는 방법 하나는 3장의 <a href="ch03-02-data-types.html#the-tuple-type">“튜플 타입”</a><!-- ignore --> 섹션에서 이미 다뤘습니다. 바로 튜플을 사용하는 것입니다.</p>
 <h3 id="튜플을-이용한-리팩토링"><a class="header" href="#튜플을-이용한-리팩토링">튜플을 이용한 리팩토링</a></h3>
-<p>목록 5-9는 튜플을 사용하는 프로그램의 또 다른 버전을 보여줍니다.</p>
+<p>목록 5-9는 튜플을 사용하도록 바꾼 프로그램입니다.</p>
 <figure class="listing" id="listing-5-9">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024">fn main() {
     let rect1 = (30, 50);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     println!(
-        "사각형의 넓이는 {} 제곱 픽셀입니다.",
+        "The area of the rectangle is {} square pixels.",
         area(rect1)
     );
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn area(dimensions: (u32, u32)) -&gt; u32 {
     dimensions.0 * dimensions.1
 }</code></pre>
 <figcaption><a href="#listing-5-9">Listing 5-9</a>: Specifying the width and height of the rectangle with a tuple</figcaption>
 </figure>
-<p>In one way, this program is better. Tuples let us add a bit of structure, and we’re now passing just one argument. But in another way, this version is less clear: Tuples don’t name their elements, so we have to index into the parts of the tuple, making our calculation less obvious.</p>
-<p>가로와 세로를 뒤바꾸는 것은 넓이 계산에는 문제가 되지 않겠지만, 사각형을 화면에 그리려 한다면 문제가 될 것입니다! <code>width</code> 가 튜플 인덱스 <code>0</code> 이고 <code>height</code> 가 튜플 인덱스 <code>1</code> 이라는 점을 항상 명심해야 합니다. 다른 사람이 우리의 코드를 사용한다면 이를 파악하고 기억하는 것은 훨씬 더 어려울 것입니다. 코드에서 데이터의 의미를 전달하지 않았기 때문에, 이제 실수를 저지르기가 더 쉬워졌습니다.</p>
+<p>어떤 면에서는 이 프로그램이 더 낫습니다. 튜플 덕분에 구조가 조금 생겼고, 이제 인수도 하나만 넘깁니다. 하지만 다른 면에서는 덜 명확합니다. 튜플은 요소에 이름이 없으므로 인덱스로 각 요소에 접근해야 하고, 그 때문에 계산식의 의미가 잘 드러나지 않습니다.</p>
+<p>넓이를 계산할 때는 너비와 높이가 뒤바뀌어도 상관없지만, 사각형을 화면에 그려야 한다면 문제가 됩니다! <code>width</code> 가 튜플 인덱스 <code>0</code> 이고 <code>height</code> 가 튜플 인덱스 <code>1</code> 이라는 것을 계속 기억하고 있어야 합니다. 다른 사람이 이 코드를 사용한다면 이를 알아내고 기억하기가 더욱 어려울 것입니다. 코드에 데이터의 의미가 드러나지 않으니 실수하기가 더 쉬워진 것입니다.</p>
 <!-- Old headings. Do not remove or links may break. -->
 <p><a id="refactoring-with-structs-adding-more-meaning"></a></p>
-<h3 id="refactoring-with-structs"><a class="header" href="#refactoring-with-structs">Refactoring with Structs</a></h3>
-<p>우리는 데이터에 레이블을 붙여 의미를 추가하기 위해 구조체를 사용합니다. 목록 5-10에 나타난 것처럼, 우리가 사용하고 있는 튜플을 전체에 대한 이름뿐만 아니라 각 부분에 대한 이름도 가진 구조체로 변환할 수 있습니다.</p>
+<h3 id="구조체를-이용한-리팩터링"><a class="header" href="#구조체를-이용한-리팩터링">구조체를 이용한 리팩터링</a></h3>
+<p>구조체를 사용하면 데이터에 이름표를 붙여 의미를 더할 수 있습니다. 목록 5-10처럼, 지금 사용하는 튜플을 전체에도 이름이 있고 각 부분에도 이름이 있는 구조체로 바꿀 수 있습니다.</p>
 <figure class="listing" id="listing-5-10">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024">struct Rectangle {
     width: u32,
     height: u32,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     let rect1 = Rectangle {
         width: 30,
         height: 50,
     };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     println!(
-        "사각형의 넓이는 {} 제곱 픽셀입니다.",
+        "The area of the rectangle is {} square pixels.",
         area(&amp;rect1)
     );
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn area(rectangle: &amp;Rectangle) -&gt; u32 {
     rectangle.width * rectangle.height
 }</code></pre>
 <figcaption><a href="#listing-5-10">Listing 5-10</a>: Defining a <code>Rectangle</code> struct</figcaption>
 </figure>
-<p>Here, we’ve defined a struct and named it <code>Rectangle</code>. Inside the curly brackets, we defined the fields as <code>width</code> and <code>height</code>, both of which have type <code>u32</code>. Then, in <code>main</code>, we created a particular instance of <code>Rectangle</code> that has a width of <code>30</code> and a height of <code>50</code>.</p>
-<p>이제 <code>area</code> 함수는 <code>rectangle</code> 이라는 이름의 매개변수 하나를 갖도록 정의되었으며, 그 타입은 <code>Rectangle</code> 구조체 인스턴스의 불변 빌림입니다. 4장에서 언급했듯이, 우리는 구조체의 소유권을 가져오는 대신 빌려오기를 원합니다. 이렇게 하면 <code>main</code> 이 소유권을 유지하고 <code>rect1</code> 을 계속 사용할 수 있습니다. 이것이 함수 시그니처와 함수 호출부에서 <code>&amp;</code> 를 사용하는 이유입니다.</p>
-<p>The <code>area</code> function accesses the <code>width</code> and <code>height</code> fields of the <code>Rectangle</code> instance (note that accessing fields of a borrowed struct instance does not move the field values, which is why you often see borrows of structs). Our function signature for <code>area</code> now says exactly what we mean: Calculate the area of <code>Rectangle</code>, using its <code>width</code> and <code>height</code> fields. This conveys that the width and height are related to each other, and it gives descriptive names to the values rather than using the tuple index values of <code>0</code> and <code>1</code>. This is a win for clarity.</p>
+<p>여기서는 구조체를 정의하고 이름을 <code>Rectangle</code> 이라고 붙였습니다. 중괄호 안에는 <code>width</code> 와 <code>height</code> 라는 필드를 정의했고, 둘 다 타입은 <code>u32</code> 입니다. 그리고 <code>main</code> 에서는 너비가 <code>30</code>, 높이가 <code>50</code> 인 <code>Rectangle</code> 인스턴스를 만들었습니다.</p>
+<p>이제 <code>area</code> 함수는 <code>rectangle</code> 이라는 매개변수 하나만 받으며, 그 타입은 <code>Rectangle</code> 구조체 인스턴스의 불변 빌림입니다. 4장에서 말했듯이, 구조체의 소유권을 가져오기보다는 빌리는 것이 좋습니다. 그래야 <code>main</code> 이 소유권을 그대로 갖고 <code>rect1</code> 을 계속 사용할 수 있습니다. 함수 시그니처와 함수를 호출하는 곳에 <code>&amp;</code> 를 붙인 것은 이 때문입니다.</p>
+<p><code>area</code> 함수는 <code>Rectangle</code> 인스턴스의 <code>width</code> 와 <code>height</code> 필드에 접근합니다. (빌린 구조체 인스턴스의 필드에 접근해도 필드 값은 이동하지 않습니다. 구조체를 빌려서 쓰는 코드를 자주 보게 되는 이유입니다.) 이제 <code>area</code> 의 함수 시그니처는 의도를 정확히 나타냅니다. <code>Rectangle</code> 의 <code>width</code> 와 <code>height</code> 필드를 사용해 넓이를 계산한다는 것입니다. 이렇게 하면 너비와 높이가 서로 관련되어 있다는 것이 드러나고, 튜플 인덱스 <code>0</code> 과 <code>1</code> 대신 값에 의미 있는 이름을 붙일 수 있습니다. 코드가 훨씬 명확해졌습니다.</p>
 <!-- Old headings. Do not remove or links may break. -->
 <p><a id="adding-useful-functionality-with-derived-traits"></a></p>
-<h3 id="adding-functionality-with-derived-traits"><a class="header" href="#adding-functionality-with-derived-traits">Adding Functionality with Derived Traits</a></h3>
-<p>프로그램을 디버깅하는 동안 <code>Rectangle</code> 의 인스턴스를 출력하여 모든 필드의 값을 볼 수 있다면 유용할 것입니다. 목록 5-11에서는 이전 장들에서 사용했던 것처럼 <a href="../std/macro.println.html"><code>println!</code> 매크로</a><!-- ignore -->를 사용하려고 시도합니다. 하지만 이는 작동하지 않을 것입니다.</p>
+<h3 id="파생-트레이트로-기능-추가하기"><a class="header" href="#파생-트레이트로-기능-추가하기">파생 트레이트로 기능 추가하기</a></h3>
+<p>프로그램을 디버깅할 때 <code>Rectangle</code> 인스턴스를 출력해서 모든 필드의 값을 볼 수 있다면 편리할 것입니다. 목록 5-11에서는 앞 장들에서 했던 것처럼 <a href="../std/macro.println.html"><code>println!</code> 매크로</a><!-- ignore -->를 사용해 봅니다. 하지만 이 코드는 동작하지 않습니다.</p>
 <figure class="listing" id="listing-5-11">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore does_not_compile">struct Rectangle {
     width: u32,
     height: u32,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     let rect1 = Rectangle {
         width: 30,
         height: 50,
     };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     println!("rect1 is {rect1}");
 }</code></pre>
 <figcaption><a href="#listing-5-11">Listing 5-11</a>: Attempting to print a <code>Rectangle</code> instance</figcaption>
 </figure>
-<p>이 코드를 컴파일하면 다음과 같은 핵심 메시지가 포함된 오류가 발생합니다:</p>
+<p>이 코드를 컴파일하면 다음과 같은 핵심 메시지가 담긴 에러가 납니다:</p>
 <pre><code class="language-text">error[E0277]: `Rectangle` doesn't implement `std::fmt::Display`
 </code></pre>
-<p><code>println!</code> 매크로는 여러 종류의 포맷팅을 수행할 수 있으며, 기본적으로 중괄호는 <code>println!</code> 에게 <code>Display</code> 라고 알려진 포맷팅을 사용하도록 지시합니다. 이는 최종 사용자가 직접 소비하도록 의도된 출력입니다. 지금까지 본 기본 타입들은 <code>1</code> 이나 다른 기본 타입들을 사용자에게 보여주는 방법이 한 가지뿐이기 때문에 기본적으로 <code>Display</code> 를 구현하고 있습니다. 하지만 구조체의 경우, <code>println!</code> 이 출력을 포맷팅해야 하는 방식이 덜 명확합니다. 쉼표를 사용할 것인지, 중괄호를 출력할 것인지, 모든 필드를 보여줄 것인지 등 표시 가능성이 더 많기 때문입니다. 이러한 모호함 때문에 러스트는 우리가 원하는 것을 추측하려 하지 않으며, 구조체에는 <code>println!</code> 과 <code>{}</code> 자리표시자와 함께 사용할 수 있는 <code>Display</code> 구현이 기본으로 제공되지 않습니다.</p>
-<p>오류 메시지를 계속 읽어보면 다음과 같은 도움이 되는 노트를 발견할 수 있습니다:</p>
+<p><code>println!</code> 매크로는 여러 형식으로 출력할 수 있는데, 기본적으로 중괄호를 쓰면 <code>Display</code> 라는 형식을 사용합니다. <code>Display</code> 는 최종 사용자가 직접 보도록 만든 출력 형식입니다. 지금까지 본 기본 타입들은 <code>Display</code> 를 기본으로 구현하고 있습니다. <code>1</code> 같은 기본 타입 값을 사용자에게 보여 주는 방법은 한 가지뿐이기 때문입니다. 하지만 구조체는 보여 줄 수 있는 방식이 여러 가지라서 <code>println!</code> 이 어떻게 출력해야 할지 분명하지 않습니다. 쉼표를 넣어야 할까요? 중괄호도 출력해야 할까요? 모든 필드를 보여 줘야 할까요? 이렇게 애매하기 때문에 Rust는 우리가 원하는 것을 추측하지 않으며, 구조체에는 <code>println!</code> 과 <code>{}</code> 자리 표시자에 사용할 수 있는 <code>Display</code> 구현이 기본으로 제공되지 않습니다.</p>
+<p>에러 메시지를 계속 읽어 보면 다음과 같은 유용한 안내가 있습니다:</p>
 <pre><code class="language-text">help: the trait `std::fmt::Display` is not implemented for `Rectangle`
   --&gt; src/main.rs:1:1
 </code></pre>
-<p>Let’s try it! The <code>println!</code> macro call will now look like <code>println!("rect1 is {rect1:?}");</code>. Putting the specifier <code>:?</code> inside the curly brackets tells <code>println!</code> we want to use an output format called <code>Debug</code>. The <code>Debug</code> trait enables us to print our struct in a way that is useful for developers so that we can see its value while we’re debugging our code.</p>
-<p>이 변경 사항을 적용하여 코드를 컴파일해 봅시다. 이런! 여전히 오류가 발생합니다:</p>
+<p>한번 해 봅시다! 이제 <code>println!</code> 매크로 호출은 <code>println!("rect1 is {rect1:?}");</code> 처럼 됩니다. 중괄호 안에 <code>:?</code> 지정자를 넣으면 <code>println!</code> 에게 <code>Debug</code> 라는 출력 형식을 사용하라고 알려 줍니다. <code>Debug</code> 트레이트를 사용하면 개발자에게 유용한 방식으로 구조체를 출력할 수 있어서, 코드를 디버깅하면서 값을 확인할 수 있습니다.</p>
+<p>이렇게 바꾸고 코드를 컴파일해 보세요. 이런! 여전히 에러가 납니다:</p>
 <pre><code class="language-text">error[E0277]: `Rectangle` doesn't implement `Debug`
 </code></pre>
-<p>하지만 다시 한번, 컴파일러는 도움이 되는 노트를 제공합니다:</p>
+<p>하지만 이번에도 컴파일러가 유용한 안내를 해 줍니다:</p>
 <pre><code class="language-text">   |                        required by this formatting parameter
    |
 </code></pre>
-<p>러스트는 디버깅 정보를 출력하는 기능을 <em>포함하고</em> 있지만, 우리의 구조체에서 그 기능을 사용할 수 있게 하려면 명시적으로 선택해야 합니다. 그렇게 하기 위해, 목록 5-12에 나타난 것처럼 구조체 정의 바로 앞에 <code>#[derive(Debug)]</code> 라는 외부 속성(outer attribute)을 추가합니다.</p>
+<p>Rust에는 디버깅 정보를 출력하는 기능이 <em>있지만</em>, 우리가 만든 구조체에서 그 기능을 쓰려면 명시적으로 선택해야 합니다. 그러려면 목록 5-12처럼 구조체 정의 바로 앞에 외부 속성(outer attribute) <code>#[derive(Debug)]</code> 를 추가합니다.</p>
 <figure class="listing" id="listing-5-12">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024">#[derive(Debug)]
@@ -377,25 +377,25 @@ struct Rectangle {
     width: u32,
     height: u32,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     let rect1 = Rectangle {
         width: 30,
         height: 50,
     };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-    println!("rect1은 {rect1:?}");
+
+    println!("rect1 is {rect1:?}");
 }</code></pre>
 <figcaption><a href="#listing-5-12">Listing 5-12</a>: Adding the attribute to derive the <code>Debug</code> trait and printing the <code>Rectangle</code> instance using debug formatting</figcaption>
 </figure>
-<p>이제 프로그램을 실행하면 오류가 발생하지 않으며, 다음과 같은 출력을 보게 될 것입니다:</p>
+<p>이제 프로그램을 실행하면 에러 없이 다음과 같이 출력됩니다:</p>
 <pre><code class="language-console">$ cargo run
    Compiling rectangles v0.1.0 (file:///projects/rectangles)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
      Running `target/debug/rectangles`
 rect1 is Rectangle { width: 30, height: 50 }
 </code></pre>
-<p>좋습니다! 아주 예쁜 출력은 아니지만, 이 인스턴스의 모든 필드 값을 보여주므로 디버깅 중에 확실히 도움이 될 것입니다. 구조체가 더 큰 경우에는 출력을 조금 더 읽기 쉽게 만드는 것이 유용합니다. 그런 경우 <code>println!</code> 문자열에서 <code>{:?}</code> 대신 <code>{:#?}</code> 를 사용할 수 있습니다. 이 예제에서 <code>{:#?}</code> 스타일을 사용하면 다음과 같이 출력됩니다:</p>
+<p>좋습니다! 아주 보기 좋은 출력은 아니지만, 이 인스턴스의 모든 필드 값을 보여 주므로 디버깅할 때 확실히 도움이 됩니다. 구조체가 크다면 조금 더 읽기 쉬운 출력이 있으면 좋습니다. 그럴 때는 <code>println!</code> 문자열에서 <code>{:?}</code> 대신 <code>{:#?}</code> 를 사용하면 됩니다. 이 예제에서 <code>{:#?}</code> 스타일을 사용하면 다음과 같이 출력됩니다:</p>
 <pre><code class="language-console">$ cargo run
    Compiling rectangles v0.1.0 (file:///projects/rectangles)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
@@ -405,27 +405,27 @@ rect1 is Rectangle {
     height: 50,
 }
 </code></pre>
-<p><code>Debug</code> 포맷을 사용하여 값을 출력하는 또 다른 방법은 <a href="../std/macro.dbg.html"><code>dbg!</code> 매크로</a><!-- ignore -->를 사용하는 것입니다. <code>dbg!</code> 매크로는 표현식의 소유권을 가져와서 (참조를 가져오는 <code>println!</code> 과 반대), 코드에서 <code>dbg!</code> 호출이 발생한 파일 이름과 줄 번호를 해당 표현식의 결과 값과 함께 출력하고, 값의 소유권을 다시 반환합니다.</p>
+<p><code>Debug</code> 형식으로 값을 출력하는 또 다른 방법은 <a href="../std/macro.dbg.html"><code>dbg!</code> 매크로</a><!-- ignore -->를 사용하는 것입니다. <code>dbg!</code> 매크로는 (참조를 받는 <code>println!</code> 과 달리) 표현식의 소유권을 가져가서, 코드에서 <code>dbg!</code> 를 호출한 파일 이름과 줄 번호를 표현식의 결괏값과 함께 출력한 다음, 그 값의 소유권을 다시 돌려줍니다.</p>
 <section class="note" aria-role="note">
-<p>Note: Calling the <code>dbg!</code> macro prints to the standard error console stream (<code>stderr</code>), as opposed to <code>println!</code>, which prints to the standard output console stream (<code>stdout</code>). We’ll talk more about <code>stderr</code> and <code>stdout</code> in the <a href="ch12-06-writing-to-stderr-instead-of-stdout.html">“Redirecting Errors to Standard Error” section in Chapter 12</a><!-- ignore -->.</p>
+<p>참고: <code>println!</code> 은 표준 출력 콘솔 스트림(<code>stdout</code>)에 출력하지만, <code>dbg!</code> 매크로는 표준 에러 콘솔 스트림(<code>stderr</code>)에 출력합니다. <code>stderr</code> 와 <code>stdout</code> 은 <a href="ch12-06-writing-to-stderr-instead-of-stdout.html">12장의 “에러를 표준 에러로 리디렉션하기” 섹션</a><!-- ignore -->에서 더 자세히 다룹니다.</p>
 </section>
-<p>여기 <code>width</code> 필드에 할당되는 값과 <code>rect1</code> 구조체 전체의 값에 관심이 있는 예제가 있습니다:</p>
+<p>다음은 <code>width</code> 필드에 할당되는 값과 <code>rect1</code> 구조체 전체의 값을 확인하고 싶은 경우의 예입니다:</p>
 <pre class="playground"><code class="language-rust edition2024">#[derive(Debug)]
 struct Rectangle {
     width: u32,
     height: u32,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     let scale = 2;
     let rect1 = Rectangle {
         width: dbg!(30 * scale),
         height: 50,
     };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     dbg!(&amp;rect1);
 }</code></pre>
-<p>표현식 <code>30 * scale</code> 을 <code>dbg!</code> 로 감쌀 수 있습니다. <code>dbg!</code> 는 표현식 값의 소유권을 반환하기 때문에, <code>width</code> 필드는 <code>dbg!</code> 호출이 없었을 때와 동일한 값을 갖게 됩니다. <code>rect1</code> 의 소유권을 <code>dbg!</code> 가 가져가는 것을 원하지 않으므로, 다음 호출에서는 <code>rect1</code> 에 대한 참조를 사용합니다. 이 예제의 출력은 다음과 같습니다:</p>
+<p><code>30 * scale</code> 이라는 표현식을 <code>dbg!</code> 로 감쌀 수 있습니다. <code>dbg!</code> 는 표현식 값의 소유권을 돌려주므로, <code>width</code> 필드에는 <code>dbg!</code> 를 호출하지 않았을 때와 같은 값이 들어갑니다. <code>dbg!</code> 가 <code>rect1</code> 의 소유권을 가져가면 안 되므로, 다음 호출에서는 <code>rect1</code> 의 참조를 넘깁니다. 이 예제의 출력은 다음과 같습니다:</p>
 <pre><code class="language-console">$ cargo run
    Compiling rectangles v0.1.0 (file:///projects/rectangles)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.61s
@@ -436,10 +436,10 @@ fn main() {
     height: 50,
 }
 </code></pre>
-<p>첫 번째 출력 조각은 <code>30 * scale</code> 표현식을 디버깅하고 있는 <em>src/main.rs</em> 10행에서 온 것이며, 결과 값은 <code>60</code> 입니다 (정수에 대해 구현된 <code>Debug</code> 포맷팅은 값만 출력하는 것입니다). <em>src/main.rs</em> 14행의 <code>dbg!</code> 호출은 <code>Rectangle</code> 구조체인 <code>&amp;rect1</code> 의 값을 출력합니다. 이 출력은 <code>Rectangle</code> 타입의 예쁜 <code>Debug</code> 포맷팅을 사용합니다. <code>dbg!</code> 매크로는 코드가 무엇을 하고 있는지 파악하려고 할 때 정말 도움이 될 수 있습니다!</p>
-<p><code>Debug</code> 트레이트 외에도, 러스트는 커스텀 타입에 유용한 동작을 추가할 수 있도록 <code>derive</code> 속성과 함께 사용할 수 있는 여러 트레이트를 제공합니다. 이러한 트레이트와 그 동작은 <a href="appendix-03-derivable-traits.html">부록 C</a><!--
-ignore -->에 나열되어 있습니다. 10장에서는 커스텀 동작으로 이러한 트레이트를 구현하는 방법과 여러분만의 트레이트를 만드는 방법을 다룰 것입니다. <code>derive</code> 외에도 많은 속성이 있습니다. 자세한 내용은 <a href="../reference/attributes.html">러스트 레퍼런스의 “Attributes” 섹션</a> 을 참조하세요.</p>
-<p>Our <code>area</code> function is very specific: It only computes the area of rectangles. It would be helpful to tie this behavior more closely to our <code>Rectangle</code> struct because it won’t work with any other type. Let’s look at how we can continue to refactor this code by turning the <code>area</code> function into an <code>area</code> method defined on our <code>Rectangle</code> type.</p>
+<p>첫 번째 출력은 <code>30 * scale</code> 표현식을 디버깅하는 <em>src/main.rs</em> 의 10번째 줄에서 나온 것이며, 결괏값은 <code>60</code> 입니다. (정수에 구현된 <code>Debug</code> 형식은 값만 출력합니다.) <em>src/main.rs</em> 의 14번째 줄에 있는 <code>dbg!</code> 호출은 <code>Rectangle</code> 구조체인 <code>&amp;rect1</code> 의 값을 출력합니다. 이 출력에는 <code>Rectangle</code> 타입의 보기 좋은 <code>Debug</code> 형식이 사용되었습니다. <code>dbg!</code> 매크로는 코드가 무엇을 하고 있는지 알아낼 때 정말 유용합니다!</p>
+<p>Rust는 <code>Debug</code> 트레이트 외에도, <code>derive</code> 속성과 함께 사용해 사용자 정의 타입에 유용한 동작을 추가할 수 있는 트레이트를 여러 개 제공합니다. 이런 트레이트와 그 동작은 <a href="appendix-03-derivable-traits.html">부록 C</a><!--
+ignore -->에 정리되어 있습니다. 이런 트레이트를 원하는 동작으로 직접 구현하는 방법과 트레이트를 직접 만드는 방법은 10장에서 다룹니다. <code>derive</code> 말고도 속성은 많이 있습니다. 자세한 내용은 <a href="../reference/attributes.html">Rust 레퍼런스의 “Attributes” 섹션</a>을 참고하세요.</p>
+<p><code>area</code> 함수는 매우 특화되어 있어서 사각형의 넓이만 계산합니다. 이 동작은 다른 타입에는 쓸 수 없으므로 <code>Rectangle</code> 구조체와 더 밀접하게 묶어 두면 좋을 것입니다. <code>area</code> 함수를 <code>Rectangle</code> 타입에 정의된 <code>area</code> 메서드로 바꾸면서 이 코드를 계속 리팩터링해 봅시다.</p>
 
                     </main>
 

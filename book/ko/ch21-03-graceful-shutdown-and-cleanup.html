@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,93 +239,93 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h2 id="우아한-종료와-정리"><a class="header" href="#우아한-종료와-정리">우아한 종료와 정리</a></h2>
-<p>The code in Listing 21-20 is responding to requests asynchronously through the use of a thread pool, as we intended. We get some warnings about the <code>workers</code>, <code>id</code>, and <code>thread</code> fields that we’re not using in a direct way that reminds us we’re not cleaning up anything. When we use the less elegant <kbd>ctrl</kbd>-<kbd>C</kbd> method to halt the main thread, all other threads are stopped immediately as well, even if they’re in the middle of serving a request.</p>
-<p>Next, then, we’ll implement the <code>Drop</code> trait to call <code>join</code> on each of the threads in the pool so that they can finish the requests they’re working on before closing. Then, we’ll implement a way to tell the threads they should stop accepting new requests and shut down. To see this code in action, we’ll modify our server to accept only two requests before gracefully shutting down its thread pool.</p>
-<p>One thing to notice as we go: None of this affects the parts of the code that handle executing the closures, so everything here would be the same if we were using a thread pool for an async runtime.</p>
+<p>목록 21-20의 코드는 의도한 대로 스레드 풀을 써서 요청에 비동기적으로 응답합니다. 직접 쓰지 않는 <code>workers</code>, <code>id</code>, <code>thread</code> 필드에 대한 경고가 몇 개 나오는데, 아직 아무것도 정리하지 않고 있다는 것을 일깨워 줍니다. 그다지 우아하지 않은 방법인 <kbd>ctrl</kbd>-<kbd>C</kbd>로 메인 스레드를 멈추면, 다른 스레드도 요청을 처리하던 중이더라도 모두 즉시 멈춥니다.</p>
+<p>그래서 다음으로는 <code>Drop</code> 트레이트를 구현해서 풀의 각 스레드에 <code>join</code> 을 호출하겠습니다. 그러면 스레드들이 닫히기 전에 처리하던 요청을 끝낼 수 있습니다. 그다음 스레드들에게 새 요청을 그만 받고 종료하라고 알리는 방법을 구현하겠습니다. 이 코드가 동작하는 모습을 보기 위해, 서버가 요청을 두 개만 받은 다음 스레드 풀을 우아하게 종료하도록 고치겠습니다.</p>
+<p>진행하면서 눈여겨볼 점이 하나 있습니다. 여기서 하는 작업은 클로저를 실행하는 코드에는 전혀 영향을 주지 않으므로, async 런타임용 스레드 풀을 쓰더라도 여기 나오는 내용은 모두 똑같습니다.</p>
 <h3 id="threadpool-에-drop-트레이트-구현하기"><a class="header" href="#threadpool-에-drop-트레이트-구현하기"><code>ThreadPool</code> 에 <code>Drop</code> 트레이트 구현하기</a></h3>
-<p>먼저 스레드 풀에 <code>Drop</code> 을 구현하는 것부터 시작하겠습니다. 풀이 드롭될 때, 모든 스레드들이 작업을 마칠 수 있도록 <code>join</code> 을 호출해야 합니다. 예제 21-22는 <code>Drop</code> 구현의 첫 번째 시도를 보여줍니다. 이 코드는 아직 제대로 작동하지 않을 것입니다.</p>
+<p>먼저 스레드 풀에 <code>Drop</code> 을 구현해 봅시다. 풀이 드롭될 때는 스레드가 모두 작업을 마치도록 각 스레드를 join해야 합니다. 목록 21-22는 <code>Drop</code> 구현의 첫 시도인데, 이 코드는 아직 제대로 동작하지 않습니다.</p>
 <figure class="listing" id="listing-21-22">
 <span class="file-name">Filename: src/lib.rs</span>
 <pre><code class="language-rust ignore does_not_compile"><span class="boring">use std::{
 </span><span class="boring">    sync::{Arc, Mutex, mpsc},
 </span><span class="boring">    thread,
 </span><span class="boring">};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">pub struct ThreadPool {
 </span><span class="boring">    workers: Vec&lt;Worker&gt;,
 </span><span class="boring">    sender: mpsc::Sender&lt;Job&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl ThreadPool {
-</span><span class="boring">    /// 새로운 ThreadPool을 생성합니다.
+</span><span class="boring">    /// 새 ThreadPool을 만듭니다.
 </span><span class="boring">    ///
-</span><span class="boring">    /// size는 풀의 스레드 개수입니다.
+</span><span class="boring">    /// size는 풀에 있는 스레드의 수입니다.
 </span><span class="boring">    ///
 </span><span class="boring">    /// # Panics
 </span><span class="boring">    ///
-</span><span class="boring">    /// `new` 함수는 size가 0일 경우 패닉을 일으킵니다.
+</span><span class="boring">    /// size가 0이면 `new` 함수는 패닉을 일으킵니다.
 </span><span class="boring">    pub fn new(size: usize) -&gt; ThreadPool {
 </span><span class="boring">        assert!(size &gt; 0);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let (sender, receiver) = mpsc::channel();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let receiver = Arc::new(Mutex::new(receiver));
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let mut workers = Vec::with_capacity(size);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        for id in 0..size {
 </span><span class="boring">            workers.push(Worker::new(id, Arc::clone(&amp;receiver)));
 </span><span class="boring">        }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        ThreadPool { workers, sender }
 </span><span class="boring">    }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    pub fn execute&lt;F&gt;(&amp;self, f: F)
 </span><span class="boring">    where
 </span><span class="boring">        F: FnOnce() + Send + 'static,
 </span><span class="boring">    {
 </span><span class="boring">        let job = Box::new(f);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        self.sender.send(job).unwrap();
 </span><span class="boring">    }
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>impl Drop for ThreadPool {
     fn drop(&amp;mut self) {
         for worker in &amp;mut self.workers {
-            println!("워커 {}를 종료합니다", worker.id);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+            println!("Shutting down worker {}", worker.id);
+
             worker.thread.join().unwrap();
         }
     }
 }
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">struct Worker {
 </span><span class="boring">    id: usize,
 </span><span class="boring">    thread: thread::JoinHandle&lt;()&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl Worker {
 </span><span class="boring">    fn new(id: usize, receiver: Arc&lt;Mutex&lt;mpsc::Receiver&lt;Job&gt;&gt;&gt;) -&gt; Worker {
 </span><span class="boring">        let thread = thread::spawn(move || {
 </span><span class="boring">            loop {
 </span><span class="boring">                let job = receiver.lock().unwrap().recv().unwrap();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-</span><span class="boring">                println!("워커 {id}가 작업을 받았습니다. 실행합니다.");
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
+</span><span class="boring">                println!("Worker {id} got a job; executing.");
+</span><span class="boring">
 </span><span class="boring">                job();
 </span><span class="boring">            }
 </span><span class="boring">        });
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        Worker { id, thread }
 </span><span class="boring">    }
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-21-22">Listing 21-22</a>: Joining each thread when the thread pool goes out of scope</figcaption>
 </figure>
-<p>First, we loop through each of the thread pool <code>workers</code>. We use <code>&amp;mut</code> for this because <code>self</code> is a mutable reference, and we also need to be able to mutate <code>worker</code>. For each <code>worker</code>, we print a message saying that this particular <code>Worker</code> instance is shutting down, and then we call <code>join</code> on that <code>Worker</code> instance’s thread. If the call to <code>join</code> fails, we use <code>unwrap</code> to make Rust panic and go into an ungraceful shutdown.</p>
-<p>이 코드를 컴파일할 때 발생하는 에러는 다음과 같습니다.</p>
+<p>먼저 스레드 풀의 <code>workers</code> 를 하나씩 순회합니다. <code>self</code> 가 가변 참조이고 <code>worker</code> 도 변경할 수 있어야 하므로 <code>&amp;mut</code> 을 씁니다. 각 <code>worker</code> 마다 해당 <code>Worker</code> 인스턴스가 종료된다는 메시지를 출력한 다음, 그 <code>Worker</code> 인스턴스의 스레드에 <code>join</code> 을 호출합니다. <code>join</code> 호출이 실패하면 <code>unwrap</code> 으로 Rust가 패닉을 일으켜 우아하지 않게 종료되도록 합니다.</p>
+<p>이 코드를 컴파일하면 다음 에러가 납니다:</p>
 <pre><code class="language-console">$ cargo check
     Checking hello v0.1.0 (file:///projects/hello)
 error[E0507]: cannot move out of `worker.thread` which is behind a mutable reference
@@ -338,14 +338,14 @@ error[E0507]: cannot move out of `worker.thread` which is behind a mutable refer
    |
 note: `std::thread::JoinHandle::&lt;T&gt;::join` takes ownership of the receiver `self`, which moves `worker.thread`
   --&gt; /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/std/src/thread/join_handle.rs:149:16
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 For more information about this error, try `rustc --explain E0507`.
 error: could not compile `hello` (lib) due to 1 previous error
 </code></pre>
-<p>The error tells us we can’t call <code>join</code> because we only have a mutable borrow of each <code>worker</code> and <code>join</code> takes ownership of its argument. To solve this issue, we need to move the thread out of the <code>Worker</code> instance that owns <code>thread</code> so that <code>join</code> can consume the thread. One way to do this is to take the same approach we took in Listing 18-15. If <code>Worker</code> held an <code>Option&lt;thread::JoinHandle&lt;()&gt;&gt;</code>, we could call the <code>take</code> method on the <code>Option</code> to move the value out of the <code>Some</code> variant and leave a <code>None</code> variant in its place. In other words, a <code>Worker</code> that is running would have a <code>Some</code> variant in <code>thread</code>, and when we wanted to clean up a <code>Worker</code>, we’d replace <code>Some</code> with <code>None</code> so that the <code>Worker</code> wouldn’t have a thread to run.</p>
-<p>However, the <em>only</em> time this would come up would be when dropping the <code>Worker</code>. In exchange, we’d have to deal with an <code>Option&lt;thread::JoinHandle&lt;()&gt;&gt;</code> anywhere we accessed <code>worker.thread</code>. Idiomatic Rust uses <code>Option</code> quite a bit, but when you find yourself wrapping something you know will always be present in an <code>Option</code> as a workaround like this, it’s a good idea to look for alternative approaches to make your code cleaner and less error-prone.</p>
-<p>In this case, a better alternative exists: the <code>Vec::drain</code> method. It accepts a range parameter to specify which items to remove from the vector and returns an iterator of those items. Passing the <code>..</code> range syntax will remove <em>every</em> value from the vector.</p>
-<p>So, we need to update the <code>ThreadPool</code> <code>drop</code> implementation like this:</p>
+<p>에러를 보면, 각 <code>worker</code> 를 가변으로 빌리기만 했는데 <code>join</code> 은 인수의 소유권을 가져가므로 <code>join</code> 을 호출할 수 없다고 합니다. 이 문제를 해결하려면 <code>join</code> 이 스레드를 소비할 수 있도록, <code>thread</code> 를 소유한 <code>Worker</code> 인스턴스에서 스레드를 꺼내야 합니다. 한 가지 방법은 목록 18-15에서 쓴 방법을 그대로 쓰는 것입니다. <code>Worker</code> 가 <code>Option&lt;thread::JoinHandle&lt;()&gt;&gt;</code> 을 담고 있다면, <code>Option</code> 에 <code>take</code> 메서드를 호출해서 <code>Some</code> 변형에서 값을 꺼내고 그 자리에 <code>None</code> 변형을 남길 수 있습니다. 즉, 실행 중인 <code>Worker</code> 의 <code>thread</code> 는 <code>Some</code> 변형이고, <code>Worker</code> 를 정리하고 싶을 때는 <code>Some</code> 을 <code>None</code> 으로 바꿔서 <code>Worker</code> 에 실행할 스레드가 없게 만드는 것입니다.</p>
+<p>하지만 이게 필요한 때는 <code>Worker</code> 를 드롭할 때 <em>뿐</em> 입니다. 그 대가로 <code>worker.thread</code> 에 접근하는 곳마다 <code>Option&lt;thread::JoinHandle&lt;()&gt;&gt;</code> 을 다뤄야 합니다. 관용적인 Rust 코드에서는 <code>Option</code> 을 꽤 많이 쓰지만, 항상 있을 것이 확실한 값을 이렇게 임시방편으로 <code>Option</code> 에 감싸고 있다면, 코드를 더 깔끔하고 에러가 덜 나게 만들 다른 방법을 찾아보는 것이 좋습니다.</p>
+<p>이 경우에는 더 나은 대안이 있습니다. 바로 <code>Vec::drain</code> 메서드입니다. 이 메서드는 벡터에서 어떤 항목을 제거할지 지정하는 범위를 매개변수로 받아서, 제거한 항목의 반복자를 반환합니다. <code>..</code> 범위 문법을 넘기면 벡터의 값을 <em>모두</em> 제거합니다.</p>
+<p>그래서 <code>ThreadPool</code> 의 <code>drop</code> 구현을 다음과 같이 고쳐야 합니다:</p>
 <figure class="listing">
 <span class="file-name">Filename: src/lib.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
@@ -354,268 +354,268 @@ error: could not compile `hello` (lib) due to 1 previous error
 </span><span class="boring">    sync::{Arc, Mutex, mpsc},
 </span><span class="boring">    thread,
 </span><span class="boring">};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">pub struct ThreadPool {
 </span><span class="boring">    workers: Vec&lt;Worker&gt;,
 </span><span class="boring">    sender: mpsc::Sender&lt;Job&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl ThreadPool {
-</span><span class="boring">    /// 새로운 ThreadPool을 생성합니다.
+</span><span class="boring">    /// 새 ThreadPool을 만듭니다.
 </span><span class="boring">    ///
-</span><span class="boring">    /// size는 풀의 스레드 개수입니다.
+</span><span class="boring">    /// size는 풀에 있는 스레드의 수입니다.
 </span><span class="boring">    ///
 </span><span class="boring">    /// # Panics
 </span><span class="boring">    ///
-</span><span class="boring">    /// `new` 함수는 size가 0일 경우 패닉을 일으킵니다.
+</span><span class="boring">    /// size가 0이면 `new` 함수는 패닉을 일으킵니다.
 </span><span class="boring">    pub fn new(size: usize) -&gt; ThreadPool {
 </span><span class="boring">        assert!(size &gt; 0);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let (sender, receiver) = mpsc::channel();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let receiver = Arc::new(Mutex::new(receiver));
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let mut workers = Vec::with_capacity(size);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        for id in 0..size {
 </span><span class="boring">            workers.push(Worker::new(id, Arc::clone(&amp;receiver)));
 </span><span class="boring">        }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        ThreadPool { workers, sender }
 </span><span class="boring">    }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    pub fn execute&lt;F&gt;(&amp;self, f: F)
 </span><span class="boring">    where
 </span><span class="boring">        F: FnOnce() + Send + 'static,
 </span><span class="boring">    {
 </span><span class="boring">        let job = Box::new(f);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        self.sender.send(job).unwrap();
 </span><span class="boring">    }
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>impl Drop for ThreadPool {
     fn drop(&amp;mut self) {
         for worker in self.workers.drain(..) {
-            println!("워커 {}를 종료합니다", worker.id);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+            println!("Shutting down worker {}", worker.id);
+
             worker.thread.join().unwrap();
         }
     }
 }
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">struct Worker {
 </span><span class="boring">    id: usize,
 </span><span class="boring">    thread: thread::JoinHandle&lt;()&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl Worker {
 </span><span class="boring">    fn new(id: usize, receiver: Arc&lt;Mutex&lt;mpsc::Receiver&lt;Job&gt;&gt;&gt;) -&gt; Worker {
 </span><span class="boring">        let thread = thread::spawn(move || {
 </span><span class="boring">            loop {
 </span><span class="boring">                let job = receiver.lock().unwrap().recv().unwrap();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-</span><span class="boring">                println!("워커 {id}가 작업을 받았습니다. 실행합니다.");
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
+</span><span class="boring">                println!("Worker {id} got a job; executing.");
+</span><span class="boring">
 </span><span class="boring">                job();
 </span><span class="boring">            }
 </span><span class="boring">        });
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        Worker { id, thread }
 </span><span class="boring">    }
 </span><span class="boring">}
 </span><span class="boring">}</span></code></pre>
 </figure>
-<p>This resolves the compiler error and does not require any other changes to our code. Note that, because drop can be called when panicking, the unwrap could also panic and cause a double panic, which immediately crashes the program and ends any cleanup in progress. This is fine for an example program, but it isn’t recommended for production code.</p>
-<h3 id="스레드들에게-작업-대기-중단을-신호하기"><a class="header" href="#스레드들에게-작업-대기-중단을-신호하기">스레드들에게 작업 대기 중단을 신호하기</a></h3>
-<p>With all the changes we’ve made, our code compiles without any warnings. However, the bad news is that this code doesn’t function the way we want it to yet. The key is the logic in the closures run by the threads of the <code>Worker</code> instances: At the moment, we call <code>join</code>, but that won’t shut down the threads, because they <code>loop</code> forever looking for jobs. If we try to drop our <code>ThreadPool</code> with our current implementation of <code>drop</code>, the main thread will block forever, waiting for the first thread to finish.</p>
-<p>이 문제를 해결하려면 <code>ThreadPool</code> 의 <code>drop</code> 구현을 변경하고, 이어서 <code>Worker</code> 의 루프를 변경해야 합니다.</p>
-<p>First, we’ll change the <code>ThreadPool</code> <code>drop</code> implementation to explicitly drop the <code>sender</code> before waiting for the threads to finish. Listing 21-23 shows the changes to <code>ThreadPool</code> to explicitly drop <code>sender</code>. Unlike with the thread, here we <em>do</em> need to use an <code>Option</code> to be able to move <code>sender</code> out of <code>ThreadPool</code> with <code>Option::take</code>.</p>
+<p>이렇게 하면 컴파일러 에러가 해결되고, 코드의 다른 부분은 바꾸지 않아도 됩니다. 다만 drop은 패닉 중에 호출될 수 있으므로 unwrap도 패닉을 일으켜 이중 패닉이 될 수 있다는 점에 유의하세요. 이중 패닉이 일어나면 프로그램이 즉시 비정상 종료되고 진행 중인 정리 작업도 모두 중단됩니다. 예제 프로그램에서는 괜찮지만, 실제 서비스용 코드에는 권장하지 않습니다.</p>
+<h3 id="스레드에게-작업-대기를-멈추라고-알리기"><a class="header" href="#스레드에게-작업-대기를-멈추라고-알리기">스레드에게 작업 대기를 멈추라고 알리기</a></h3>
+<p>지금까지 바꾼 코드는 경고 없이 컴파일됩니다. 하지만 안타깝게도 이 코드는 아직 원하는 대로 동작하지 않습니다. 핵심은 <code>Worker</code> 인스턴스의 스레드가 실행하는 클로저의 로직에 있습니다. 지금은 <code>join</code> 을 호출하지만, 스레드는 작업을 찾으며 끝없이 <code>loop</code> 를 돌기 때문에 종료되지 않습니다. 지금의 <code>drop</code> 구현으로 <code>ThreadPool</code> 을 드롭하면, 메인 스레드는 첫 번째 스레드가 끝나기를 기다리며 영원히 블록됩니다.</p>
+<p>이 문제를 고치려면 <code>ThreadPool</code> 의 <code>drop</code> 구현을 바꾸고, 그다음 <code>Worker</code> 의 반복문을 바꿔야 합니다.</p>
+<p>먼저 스레드가 끝나기를 기다리기 전에 <code>sender</code> 를 명시적으로 드롭하도록 <code>ThreadPool</code> 의 <code>drop</code> 구현을 바꾸겠습니다. 목록 21-23은 <code>sender</code> 를 명시적으로 드롭하기 위해 <code>ThreadPool</code> 을 바꾼 코드입니다. 스레드와 달리 여기서는 <code>Option::take</code> 로 <code>sender</code> 를 <code>ThreadPool</code> 에서 꺼내야 하므로 <code>Option</code> 을 써야 <em>합니다</em>.</p>
 <figure class="listing" id="listing-21-23">
 <span class="file-name">Filename: src/lib.rs</span>
 <pre><code class="language-rust noplayground not_desired_behavior"><span class="boring">use std::{
 </span><span class="boring">    sync::{Arc, Mutex, mpsc},
 </span><span class="boring">    thread,
 </span><span class="boring">};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>pub struct ThreadPool {
     workers: Vec&lt;Worker&gt;,
     sender: Option&lt;mpsc::Sender&lt;Job&gt;&gt;,
 }
 // --생략--
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>impl ThreadPool {
-<span class="boring">    /// 새로운 ThreadPool을 생성합니다.
+<span class="boring">    /// 새 ThreadPool을 만듭니다.
 </span><span class="boring">    ///
-</span><span class="boring">    /// size는 풀의 스레드 개수입니다.
+</span><span class="boring">    /// size는 풀에 있는 스레드의 수입니다.
 </span><span class="boring">    ///
 </span><span class="boring">    /// # Panics
 </span><span class="boring">    ///
-</span><span class="boring">    /// `new` 함수는 size가 0일 경우 패닉을 일으킵니다.
+</span><span class="boring">    /// size가 0이면 `new` 함수는 패닉을 일으킵니다.
 </span>    pub fn new(size: usize) -&gt; ThreadPool {
         // --생략--
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 <span class="boring">        assert!(size &gt; 0);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let (sender, receiver) = mpsc::channel();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let receiver = Arc::new(Mutex::new(receiver));
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let mut workers = Vec::with_capacity(size);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        for id in 0..size {
 </span><span class="boring">            workers.push(Worker::new(id, Arc::clone(&amp;receiver)));
 </span><span class="boring">        }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>        ThreadPool {
             workers,
             sender: Some(sender),
         }
     }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     pub fn execute&lt;F&gt;(&amp;self, f: F)
     where
         F: FnOnce() + Send + 'static,
     {
         let job = Box::new(f);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         self.sender.as_ref().unwrap().send(job).unwrap();
     }
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 impl Drop for ThreadPool {
     fn drop(&amp;mut self) {
         drop(self.sender.take());
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for worker in self.workers.drain(..) {
-            println!("워커 {}를 종료합니다", worker.id);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+            println!("Shutting down worker {}", worker.id);
+
             worker.thread.join().unwrap();
         }
     }
 }
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">struct Worker {
 </span><span class="boring">    id: usize,
 </span><span class="boring">    thread: thread::JoinHandle&lt;()&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl Worker {
 </span><span class="boring">    fn new(id: usize, receiver: Arc&lt;Mutex&lt;mpsc::Receiver&lt;Job&gt;&gt;&gt;) -&gt; Worker {
 </span><span class="boring">        let thread = thread::spawn(move || {
 </span><span class="boring">            loop {
 </span><span class="boring">                let job = receiver.lock().unwrap().recv().unwrap();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-</span><span class="boring">                println!("워커 {id}가 작업을 받았습니다. 실행합니다.");
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
+</span><span class="boring">                println!("Worker {id} got a job; executing.");
+</span><span class="boring">
 </span><span class="boring">                job();
 </span><span class="boring">            }
 </span><span class="boring">        });
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        Worker { id, thread }
 </span><span class="boring">    }
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-21-23">Listing 21-23</a>: Explicitly dropping <code>sender</code> before joining the <code>Worker</code> threads</figcaption>
 </figure>
-<p><code>sender</code> 를 드롭하면 채널이 닫히며, 이는 더 이상의 메시지가 전송되지 않을 것임을 나타냅니다. 그렇게 되면 무한 루프 내에서 <code>Worker</code> 인스턴스들이 수행하는 모든 <code>recv</code> 호출은 에러를 반환할 것입니다. 예제 21-24에서는 그러한 경우에 루프를 우아하게 빠져나오도록 <code>Worker</code> 루프를 수정합니다. 이는 <code>ThreadPool</code> 의 <code>drop</code> 구현이 스레드들에 대해 <code>join</code> 을 호출할 때 스레드들이 종료될 수 있음을 의미합니다.</p>
+<p><code>sender</code> 를 드롭하면 채널이 닫히는데, 이는 더 이상 메시지를 보내지 않는다는 뜻입니다. 그러면 <code>Worker</code> 인스턴스들이 무한 반복문에서 호출하는 <code>recv</code> 가 모두 에러를 반환합니다. 목록 21-24에서는 이 경우 반복문을 깔끔하게 빠져나오도록 <code>Worker</code> 의 반복문을 바꿉니다. 그러면 <code>ThreadPool</code> 의 <code>drop</code> 구현이 스레드에 <code>join</code> 을 호출할 때 스레드가 끝나게 됩니다.</p>
 <figure class="listing" id="listing-21-24">
 <span class="file-name">Filename: src/lib.rs</span>
 <pre><code class="language-rust noplayground"><span class="boring">use std::{
 </span><span class="boring">    sync::{Arc, Mutex, mpsc},
 </span><span class="boring">    thread,
 </span><span class="boring">};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">pub struct ThreadPool {
 </span><span class="boring">    workers: Vec&lt;Worker&gt;,
 </span><span class="boring">    sender: Option&lt;mpsc::Sender&lt;Job&gt;&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl ThreadPool {
-</span><span class="boring">    /// 새로운 ThreadPool을 생성합니다.
+</span><span class="boring">    /// 새 ThreadPool을 만듭니다.
 </span><span class="boring">    ///
-</span><span class="boring">    /// size는 풀의 스레드 개수입니다.
+</span><span class="boring">    /// size는 풀에 있는 스레드의 수입니다.
 </span><span class="boring">    ///
 </span><span class="boring">    /// # Panics
 </span><span class="boring">    ///
-</span><span class="boring">    /// `new` 함수는 size가 0일 경우 패닉을 일으킵니다.
+</span><span class="boring">    /// size가 0이면 `new` 함수는 패닉을 일으킵니다.
 </span><span class="boring">    pub fn new(size: usize) -&gt; ThreadPool {
 </span><span class="boring">        assert!(size &gt; 0);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let (sender, receiver) = mpsc::channel();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let receiver = Arc::new(Mutex::new(receiver));
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let mut workers = Vec::with_capacity(size);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        for id in 0..size {
 </span><span class="boring">            workers.push(Worker::new(id, Arc::clone(&amp;receiver)));
 </span><span class="boring">        }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        ThreadPool {
 </span><span class="boring">            workers,
 </span><span class="boring">            sender: Some(sender),
 </span><span class="boring">        }
 </span><span class="boring">    }
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    pub fn execute&lt;F&gt;(&amp;self, f: F)
 </span><span class="boring">    where
 </span><span class="boring">        F: FnOnce() + Send + 'static,
 </span><span class="boring">    {
 </span><span class="boring">        let job = Box::new(f);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        self.sender.as_ref().unwrap().send(job).unwrap();
 </span><span class="boring">    }
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">impl Drop for ThreadPool {
 </span><span class="boring">    fn drop(&amp;mut self) {
 </span><span class="boring">        drop(self.sender.take());
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        for worker in self.workers.drain(..) {
-</span><span class="boring">            println!("워커 {}를 종료합니다", worker.id);
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">            println!("Shutting down worker {}", worker.id);
+</span><span class="boring">
 </span><span class="boring">            worker.thread.join().unwrap();
 </span><span class="boring">        }
 </span><span class="boring">    }
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">struct Worker {
 </span><span class="boring">    id: usize,
 </span><span class="boring">    thread: thread::JoinHandle&lt;()&gt;,
 </span><span class="boring">}
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>impl Worker {
     fn new(id: usize, receiver: Arc&lt;Mutex&lt;mpsc::Receiver&lt;Job&gt;&gt;&gt;) -&gt; Worker {
         let thread = thread::spawn(move || {
             loop {
                 let message = receiver.lock().unwrap().recv();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
                 match message {
                     Ok(job) =&gt; {
-                        println!("워커 {id}가 작업을 받았습니다. 실행합니다.");
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+                        println!("Worker {id} got a job; executing.");
+
                         job();
                     }
                     Err(_) =&gt; {
-                        println!("워커 {id}의 연결이 끊겼습니다. 종료합니다.");
+                        println!("Worker {id} disconnected; shutting down.");
                         break;
                     }
                 }
             }
         });
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         Worker { id, thread }
     }
 }</code></pre>
 <figcaption><a href="#listing-21-24">Listing 21-24</a>: Explicitly breaking out of the loop when <code>recv</code> returns an error</figcaption>
 </figure>
-<p>이 코드가 작동하는 모습을 보기 위해, 예제 21-25와 같이 서버가 두 개의 요청만 수락한 후 우아하게 종료되도록 <code>main</code> 을 수정하겠습니다.</p>
+<p>이 코드가 동작하는 모습을 보기 위해, 목록 21-25처럼 <code>main</code> 을 고쳐서 서버가 요청을 두 개만 받은 다음 우아하게 종료되게 해 봅시다.</p>
 <figure class="listing" id="listing-21-25">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore"><span class="boring">use hello::ThreadPool;
@@ -626,26 +626,26 @@ impl Drop for ThreadPool {
 </span><span class="boring">    thread,
 </span><span class="boring">    time::Duration,
 </span><span class="boring">};
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>fn main() {
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
     let pool = ThreadPool::new(4);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     for stream in listener.incoming().take(2) {
         let stream = stream.unwrap();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         pool.execute(|| {
             handle_connection(stream);
         });
     }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-    println!("종료합니다.");
+
+    println!("Shutting down.");
 }
-<span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+<span class="boring">
 </span><span class="boring">fn handle_connection(mut stream: TcpStream) {
 </span><span class="boring">    let buf_reader = BufReader::new(&amp;stream);
 </span><span class="boring">    let request_line = buf_reader.lines().next().unwrap().unwrap();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    let (status_line, filename) = match &amp;request_line[..] {
 </span><span class="boring">        "GET / HTTP/1.1" =&gt; ("HTTP/1.1 200 OK", "hello.html"),
 </span><span class="boring">        "GET /sleep HTTP/1.1" =&gt; {
@@ -654,20 +654,20 @@ impl Drop for ThreadPool {
 </span><span class="boring">        }
 </span><span class="boring">        _ =&gt; ("HTTP/1.1 404 NOT FOUND", "404.html"),
 </span><span class="boring">    };
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    let contents = fs::read_to_string(filename).unwrap();
 </span><span class="boring">    let length = contents.len();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    let response =
 </span><span class="boring">        format!("{status_line}\r\nContent-Length: {length}\r\n\r\n{contents}");
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">    stream.write_all(response.as_bytes()).unwrap();
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-21-25">Listing 21-25</a>: Shutting down the server after serving two requests by exiting the loop</figcaption>
 </figure>
-<p>실제 웹 서버가 단 두 개의 요청만 처리하고 종료되는 것을 원하지는 않으실 겁니다. 이 코드는 단지 우아한 종료와 정리가 제대로 작동하는지 보여주기 위한 것입니다.</p>
-<p><code>take</code> 메서드는 <code>Iterator</code> 트레이트에 정의되어 있으며 반복을 최대 처음 두 개의 아이템으로 제한합니다. <code>main</code> 의 끝에서 <code>ThreadPool</code> 이 스코프를 벗어나게 되고, <code>drop</code> 구현이 실행될 것입니다.</p>
-<p>Start the server with <code>cargo run</code> and make three requests. The third request should error, and in your terminal, you should see output similar to this:</p>
+<p>실제 웹 서버가 요청 두 개만 처리하고 종료되기를 바라지는 않을 것입니다. 이 코드는 우아한 종료와 정리가 제대로 동작한다는 것을 보여 주기 위한 것일 뿐입니다.</p>
+<p><code>take</code> 메서드는 <code>Iterator</code> 트레이트에 정의되어 있으며, 순회를 처음 두 항목까지로 제한합니다. <code>main</code> 이 끝나면 <code>ThreadPool</code> 이 스코프를 벗어나고 <code>drop</code> 구현이 실행됩니다.</p>
+<p><code>cargo run</code> 으로 서버를 시작하고 요청을 세 번 보내 보세요. 세 번째 요청은 에러가 나야 하며, 터미널에는 다음과 비슷한 출력이 나타날 것입니다:</p>
 <!-- manual-regeneration
 cd listings/ch21-web-server/listing-21-25
 cargo run
@@ -682,22 +682,22 @@ Can't automate because the output depends on making requests
    Compiling hello v0.1.0 (file:///projects/hello)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
      Running `target/debug/hello`
-워커 0이 작업을 받았습니다. 실행합니다.
-종료합니다.
-워커 0를 종료합니다
-워커 3이 작업을 받았습니다. 실행합니다.
-워커 1의 연결이 끊겼습니다. 종료합니다.
-워커 2의 연결이 끊겼습니다. 종료합니다.
-워커 3의 연결이 끊겼습니다. 종료합니다.
-워커 0의 연결이 끊겼습니다. 종료합니다.
-워커 1를 종료합니다
-워커 2를 종료합니다
-워커 3를 종료합니다
+Worker 0 got a job; executing.
+Shutting down.
+Shutting down worker 0
+Worker 3 got a job; executing.
+Worker 1 disconnected; shutting down.
+Worker 2 disconnected; shutting down.
+Worker 3 disconnected; shutting down.
+Worker 0 disconnected; shutting down.
+Shutting down worker 1
+Shutting down worker 2
+Shutting down worker 3
 </code></pre>
-<p>You might see a different ordering of <code>Worker</code> IDs and messages printed. We can see how this code works from the messages: <code>Worker</code> instances 0 and 3 got the first two requests. The server stopped accepting connections after the second connection, and the <code>Drop</code> implementation on <code>ThreadPool</code> starts executing before <code>Worker 3</code> even starts its job. Dropping the <code>sender</code> disconnects all the <code>Worker</code> instances and tells them to shut down. The <code>Worker</code> instances each print a message when they disconnect, and then the thread pool calls <code>join</code> to wait for each <code>Worker</code> thread to finish.</p>
-<p>Notice one interesting aspect of this particular execution: The <code>ThreadPool</code> dropped the <code>sender</code>, and before any <code>Worker</code> received an error, we tried to join <code>Worker 0</code>. <code>Worker 0</code> had not yet gotten an error from <code>recv</code>, so the main thread blocked, waiting for <code>Worker 0</code> to finish. In the meantime, <code>Worker 3</code> received a job and then all threads received an error. When <code>Worker 0</code> finished, the main thread waited for the rest of the <code>Worker</code> instances to finish. At that point, they had all exited their loops and stopped.</p>
-<p>축하합니다! 이제 프로젝트를 완료했습니다. 우리는 스레드 풀을 사용하여 비동기적으로 응답하는 기본적인 웹 서버를 갖게 되었습니다. 또한 서버를 우아하게 종료하고 풀의 모든 스레드를 정리할 수 있게 되었습니다.</p>
-<p>참고를 위한 전체 코드는 다음과 같습니다.</p>
+<p><code>Worker</code> ID와 메시지가 출력되는 순서는 다를 수 있습니다. 메시지를 보면 이 코드가 어떻게 동작하는지 알 수 있습니다. <code>Worker</code> 인스턴스 0과 3이 처음 두 요청을 받았습니다. 서버는 두 번째 연결 이후 연결을 그만 받았고, <code>Worker 3</code> 이 작업을 시작하기도 전에 <code>ThreadPool</code> 의 <code>Drop</code> 구현이 실행되기 시작합니다. <code>sender</code> 를 드롭하면 모든 <code>Worker</code> 인스턴스의 연결이 끊어지면서 종료하라는 신호가 갑니다. <code>Worker</code> 인스턴스는 연결이 끊길 때마다 메시지를 출력하고, 스레드 풀은 <code>join</code> 을 호출해서 각 <code>Worker</code> 스레드가 끝나기를 기다립니다.</p>
+<p>이번 실행에서 흥미로운 점이 하나 있습니다. <code>ThreadPool</code> 이 <code>sender</code> 를 드롭한 뒤, 어떤 <code>Worker</code> 도 에러를 받기 전에 <code>Worker 0</code> 을 join하려고 했습니다. <code>Worker 0</code> 은 아직 <code>recv</code> 에서 에러를 받지 않았으므로, 메인 스레드는 <code>Worker 0</code> 이 끝나기를 기다리며 블록되었습니다. 그동안 <code>Worker 3</code> 이 작업을 받았고, 그다음 모든 스레드가 에러를 받았습니다. <code>Worker 0</code> 이 끝나자 메인 스레드는 나머지 <code>Worker</code> 인스턴스가 끝나기를 기다렸습니다. 그때는 이미 모두 반복문을 빠져나와 멈춘 상태였습니다.</p>
+<p>축하합니다! 이제 프로젝트를 완성했습니다. 스레드 풀을 써서 비동기적으로 응답하는 기본적인 웹 서버가 생겼습니다. 서버를 우아하게 종료하면서 풀의 스레드도 모두 정리할 수 있습니다.</p>
+<p>참고용 전체 코드는 다음과 같습니다:</p>
 <figure class="listing">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore">use hello::ThreadPool;
@@ -708,26 +708,26 @@ use std::{
     thread,
     time::Duration,
 };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
     let pool = ThreadPool::new(4);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     for stream in listener.incoming().take(2) {
         let stream = stream.unwrap();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         pool.execute(|| {
             handle_connection(stream);
         });
     }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-    println!("종료합니다.");
+
+    println!("Shutting down.");
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn handle_connection(mut stream: TcpStream) {
     let buf_reader = BufReader::new(&amp;stream);
     let request_line = buf_reader.lines().next().unwrap().unwrap();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     let (status_line, filename) = match &amp;request_line[..] {
         "GET / HTTP/1.1" =&gt; ("HTTP/1.1 200 OK", "hello.html"),
         "GET /sleep HTTP/1.1" =&gt; {
@@ -736,13 +736,13 @@ fn handle_connection(mut stream: TcpStream) {
         }
         _ =&gt; ("HTTP/1.1 404 NOT FOUND", "404.html"),
     };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     let contents = fs::read_to_string(filename).unwrap();
     let length = contents.len();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     let response =
         format!("{status_line}\r\nContent-Length: {length}\r\n\r\n{contents}");
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     stream.write_all(response.as_bytes()).unwrap();
 }</code></pre>
 </figure>
@@ -752,90 +752,90 @@ fn handle_connection(mut stream: TcpStream) {
     sync::{Arc, Mutex, mpsc},
     thread,
 };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 pub struct ThreadPool {
     workers: Vec&lt;Worker&gt;,
     sender: Option&lt;mpsc::Sender&lt;Job&gt;&gt;,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 impl ThreadPool {
-    /// 새로운 ThreadPool을 생성합니다.
+    /// 새 ThreadPool을 만듭니다.
     ///
-    /// size는 풀의 스레드 개수입니다.
+    /// size는 풀에 있는 스레드의 수입니다.
     ///
     /// # Panics
     ///
-    /// `new` 함수는 size가 0일 경우 패닉을 일으킵니다.
+    /// size가 0이면 `new` 함수는 패닉을 일으킵니다.
     pub fn new(size: usize) -&gt; ThreadPool {
         assert!(size &gt; 0);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let (sender, receiver) = mpsc::channel();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let receiver = Arc::new(Mutex::new(receiver));
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let mut workers = Vec::with_capacity(size);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for id in 0..size {
             workers.push(Worker::new(id, Arc::clone(&amp;receiver)));
         }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         ThreadPool {
             workers,
             sender: Some(sender),
         }
     }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
     pub fn execute&lt;F&gt;(&amp;self, f: F)
     where
         F: FnOnce() + Send + 'static,
     {
         let job = Box::new(f);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         self.sender.as_ref().unwrap().send(job).unwrap();
     }
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 impl Drop for ThreadPool {
     fn drop(&amp;mut self) {
         drop(self.sender.take());
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for worker in &amp;mut self.workers {
-            println!("워커 {}를 종료합니다", worker.id);
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+            println!("Shutting down worker {}", worker.id);
+
             if let Some(thread) = worker.thread.take() {
                 thread.join().unwrap();
             }
         }
     }
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 struct Worker {
     id: usize,
     thread: Option&lt;thread::JoinHandle&lt;()&gt;&gt;,
 }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 impl Worker {
     fn new(id: usize, receiver: Arc&lt;Mutex&lt;mpsc::Receiver&lt;Job&gt;&gt;&gt;) -&gt; Worker {
         let thread = thread::spawn(move || {
             loop {
                 let message = receiver.lock().unwrap().recv();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
                 match message {
                     Ok(job) =&gt; {
-                        println!("워커 {id}가 작업을 받았습니다. 실행합니다.");
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+                        println!("Worker {id} got a job; executing.");
+
                         job();
                     }
                     Err(_) =&gt; {
-                        println!("워커 {id}의 연결이 끊겼습니다. 종료합니다.");
+                        println!("Worker {id} disconnected; shutting down.");
                         break;
                     }
                 }
             }
         });
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         Worker {
             id,
             thread: Some(thread),
@@ -843,16 +843,16 @@ impl Worker {
     }
 }</code></pre>
 </figure>
-<p>여기서 더 많은 것을 할 수 있습니다! 이 프로젝트를 계속 개선하고 싶다면 다음과 같은 아이디어들이 있습니다.</p>
+<p>여기서 더 해 볼 수 있는 것이 많습니다! 이 프로젝트를 계속 개선하고 싶다면 다음과 같은 아이디어가 있습니다:</p>
 <ul>
-<li><code>ThreadPool</code> 과 그 공개 메서드들에 더 많은 문서를 추가해 보세요.</li>
-<li>라이브러리의 기능에 대한 테스트를 추가해 보세요.</li>
-<li><code>unwrap</code> 호출을 더 견고한 에러 처리 방식으로 변경해 보세요.</li>
-<li>웹 요청 처리 외에 다른 작업을 수행하는 데 <code>ThreadPool</code> 을 사용해 보세요.</li>
-<li>Find a thread pool crate on <a href="https://crates.io/">crates.io</a> and implement a similar web server using the crate instead. Then, compare its API and robustness to the thread pool we implemented.</li>
+<li><code>ThreadPool</code> 과 그 공개 메서드에 문서를 더 추가하기</li>
+<li>라이브러리 기능에 대한 테스트 추가하기</li>
+<li><code>unwrap</code> 호출을 더 견고한 에러 처리로 바꾸기</li>
+<li><code>ThreadPool</code> 로 웹 요청 처리 말고 다른 작업 해 보기</li>
+<li><a href="https://crates.io/">crates.io</a>에서 스레드 풀 크레이트를 찾아서, 그 크레이트로 비슷한 웹 서버를 구현해 보기. 그런 다음 그 크레이트의 API와 견고함을 우리가 구현한 스레드 풀과 비교해 보기</li>
 </ul>
 <h2 id="요약"><a class="header" href="#요약">요약</a></h2>
-<p>수고하셨습니다! 책의 마지막까지 오셨네요! 러스트로의 이 여정에 함께 해주셔서 감사합니다. 이제 여러분은 자신만의 러스트 프로젝트를 구현하고 다른 사람들의 프로젝트를 도울 준비가 되었습니다. 여러분의 러스트 여정에서 마주하게 될 어떤 도전 과제라도 기꺼이 도와줄 친절한 러스타시안(Rustaceans) 커뮤니티가 있다는 것을 잊지 마세요.</p>
+<p>수고하셨습니다! 이 책의 끝까지 왔습니다! Rust를 둘러보는 이 여정에 함께해 주셔서 감사합니다. 이제 여러분은 자신만의 Rust 프로젝트를 만들고 다른 사람의 프로젝트를 도울 준비가 되었습니다. Rust를 공부하다 어려움에 부딪히면 기꺼이 도와줄 Rustacean들이 있는, 따뜻한 커뮤니티가 있다는 것을 기억하세요.</p>
 
                     </main>
 

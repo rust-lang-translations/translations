@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Async로 동시성 적용하기 - The Rust Programming Language</title>
+        <title>async로 동시성 적용하기 - The Rust Programming Language</title>
 
 
         <!-- Custom HTML head -->
@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -240,42 +240,42 @@
                     <main>
                         <!-- Old headings. Do not remove or links may break. -->
 <p><a id="concurrency-with-async"></a></p>
-<h2 id="async로-동시성-적용하기"><a class="header" href="#async로-동시성-적용하기">Async로 동시성 적용하기</a></h2>
-<p>In this section, we’ll apply async to some of the same concurrency challenges we tackled with threads in Chapter 16. Because we already talked about a lot of the key ideas there, in this section we’ll focus on what’s different between threads and futures.</p>
-<p>많은 경우, 비동기를 사용하여 동시성을 다루는 API는 스레드를 사용하는 것과 매우 유사합니다. 다른 경우에는 꽤 다르게 되기도 합니다. 스레드와 비동기 간에 API가 비슷해 <em>보일</em> 때조차도, 종종 다른 동작을 하며 거의 항상 다른 성능 특성을 가집니다.</p>
+<h2 id="async로-동시성-적용하기"><a class="header" href="#async로-동시성-적용하기">async로 동시성 적용하기</a></h2>
+<p>이 섹션에서는 16장에서 스레드로 다뤘던 동시성 문제 몇 가지에 async를 적용해 봅니다. 핵심 아이디어는 이미 16장에서 많이 이야기했으므로, 여기서는 스레드와 퓨처가 어떻게 다른지에 집중하겠습니다.</p>
+<p>async로 동시성을 다루는 API는 스레드를 쓰는 API와 아주 비슷한 경우가 많습니다. 그렇지만 꽤 다른 경우도 있습니다. 스레드와 async의 API가 비슷해 <em>보이더라도</em> 동작이 다른 경우가 많고, 성능 특성은 거의 항상 다릅니다.</p>
 <!-- Old headings. Do not remove or links may break. -->
 <p><a id="counting"></a></p>
-<h3 id="spawn_task-로-새로운-태스크-생성하기"><a class="header" href="#spawn_task-로-새로운-태스크-생성하기"><code>spawn_task</code> 로 새로운 태스크 생성하기</a></h3>
-<p>The first operation we tackled in the <a href="ch16-01-threads.html#creating-a-new-thread-with-spawn">“Creating a New Thread with <code>spawn</code>”</a><!-- ignore --> section in Chapter 16 was counting up on two separate threads. Let’s do the same using async. The <code>trpl</code> crate supplies a <code>spawn_task</code> function that looks very similar to the <code>thread::spawn</code> API, and a <code>sleep</code> function that is an async version of the <code>thread::sleep</code> API. We can use these together to implement the counting example, as shown in Listing 17-6.</p>
+<h3 id="spawn_task-로-새-태스크-만들기"><a class="header" href="#spawn_task-로-새-태스크-만들기"><code>spawn_task</code> 로 새 태스크 만들기</a></h3>
+<p>16장의 <a href="ch16-01-threads.html#creating-a-new-thread-with-spawn">“<code>spawn</code> 으로 새 스레드 만들기”</a><!-- ignore --> 섹션에서 처음 다룬 작업은 두 스레드에서 각각 숫자를 세는 것이었습니다. 같은 작업을 async로 해 봅시다. <code>trpl</code> 크레이트는 <code>thread::spawn</code> API와 아주 비슷하게 생긴 <code>spawn_task</code> 함수와, <code>thread::sleep</code> API의 async 버전인 <code>sleep</code> 함수를 제공합니다. 목록 17-6처럼 이 둘을 함께 써서 숫자 세기 예제를 구현할 수 있습니다.</p>
 <figure class="listing" id="listing-17-6">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>use std::time::Duration;
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
 fn main() {
     trpl::block_on(async {
         trpl::spawn_task(async {
             for i in 1..10 {
-                println!("첫 번째 태스크에서 안녕하세요 숫자 {i}!");
+                println!("hi number {i} from the first task!");
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         });
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for i in 1..5 {
-            println!("두 번째 태스크에서 안녕하세요 숫자 {i}!");
+            println!("hi number {i} from the second task!");
             trpl::sleep(Duration::from_millis(500)).await;
         }
     });
 }</code></pre>
 <figcaption><a href="#listing-17-6">Listing 17-6</a>: Creating a new task to print one thing while the main task prints something else</figcaption>
 </figure>
-<p>As our starting point, we set up our <code>main</code> function with <code>trpl::block_on</code> so that our top-level function can be async.</p>
+<p>먼저 최상위 함수가 async가 될 수 있도록 <code>main</code> 함수에서 <code>trpl::block_on</code> 을 사용합니다.</p>
 <section class="note" aria-role="note">
-<p>Note: From this point forward in the chapter, every example will include this exact same wrapping code with <code>trpl::block_on</code> in <code>main</code>, so we’ll often skip it just as we do with <code>main</code>. Remember to include it in your code!</p>
+<p>참고: 이 장에서 앞으로 나오는 모든 예제는 <code>main</code> 에 <code>trpl::block_on</code> 을 쓰는 똑같은 감싸기 코드를 포함하므로, <code>main</code> 처럼 이 부분도 자주 생략하겠습니다. 직접 작성할 때는 잊지 말고 넣으세요!</p>
 </section>
-<p>그런 다음 그 블록 내에 두 개의 루프를 작성하는데, 각 루프는 다음 메시지를 보내기 전에 0.5초(500 밀리초) 동안 기다리는 <code>trpl::sleep</code> 호출을 포함합니다. 루프 하나는 <code>trpl::spawn_task</code> 의 본문에 넣고, 다른 하나는 최상위 <code>for</code> 루프에 넣습니다. 또한 <code>sleep</code> 호출 뒤에 <code>await</code> 를 추가합니다.</p>
-<p>이 코드는 스레드 기반 구현과 유사하게 동작합니다—실행할 때 터미널에서 메시지가 다른 순서로 나타날 수 있다는 점을 포함해서 말이죠:</p>
+<p>그런 다음 이 블록 안에 반복문 두 개를 작성합니다. 각 반복문에는 다음 메시지를 보내기 전에 0.5초(500밀리초) 동안 기다리는 <code>trpl::sleep</code> 호출이 들어 있습니다. 반복문 하나는 <code>trpl::spawn_task</code> 의 본문에 넣고, 다른 하나는 최상위 <code>for</code> 반복문으로 둡니다. 또한 <code>sleep</code> 호출 뒤에 <code>await</code> 를 붙입니다.</p>
+<p>이 코드는 스레드 기반 구현과 비슷하게 동작합니다. 직접 실행했을 때 터미널에 메시지가 다른 순서로 나타날 수 있다는 점까지 똑같습니다:</p>
 <!-- Not extracting output because changes to this output aren't significant;
 the changes are likely to be due to the threads running differently rather than
 changes in the compiler -->
@@ -289,33 +289,33 @@ hi number 4 from the first task!
 hi number 4 from the second task!
 hi number 5 from the first task!
 </code></pre>
-<p>이 버전은 메인 비동기 블록 본문의 <code>for</code> 루프가 끝나자마자 중지됩니다. 왜냐하면 <code>main</code> 함수가 끝날 때 <code>spawn_task</code> 에 의해 생성된 태스크가 종료되기 때문입니다. 태스크가 완료될 때까지 계속 실행되기를 원한다면, 첫 번째 태스크가 완료되기를 기다리기 위해 조인 핸들을 사용해야 합니다. 스레드에서는 <code>join</code> 메서드를 사용하여 스레드 실행이 끝날 때까지 “차단(block)“했습니다. 목록 17-7에서는 태스크 핸들 자체가 퓨처이기 때문에 <code>await</code> 를 사용하여 동일한 작업을 수행할 수 있습니다. 그것의 <code>Output</code> 타입은 <code>Result</code> 이므로, 기다린 후에 <code>unwrap</code> 도 수행합니다.</p>
+<p>이 버전은 메인 async 블록 본문의 <code>for</code> 반복문이 끝나자마자 멈춥니다. <code>main</code> 함수가 끝날 때 <code>spawn_task</code> 로 만든 태스크도 종료되기 때문입니다. 태스크가 끝까지 실행되게 하려면, 조인 핸들을 사용해 첫 번째 태스크가 끝나기를 기다려야 합니다. 스레드에서는 <code>join</code> 메서드로 스레드 실행이 끝날 때까지 “블록”했습니다. 목록 17-7에서는 태스크 핸들 자체가 퓨처이므로 <code>await</code> 로 같은 일을 할 수 있습니다. 태스크 핸들의 <code>Output</code> 타입은 <code>Result</code> 이므로, 기다린 다음 unwrap도 합니다.</p>
 <figure class="listing" id="listing-17-7">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let handle = trpl::spawn_task(async {
             for i in 1..10 {
-                println!("첫 번째 태스크에서 안녕하세요 숫자 {i}!");
+                println!("hi number {i} from the first task!");
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         });
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for i in 1..5 {
-            println!("두 번째 태스크에서 안녕하세요 숫자 {i}!");
+            println!("hi number {i} from the second task!");
             trpl::sleep(Duration::from_millis(500)).await;
         }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         handle.await.unwrap();
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-7">Listing 17-7</a>: Using <code>await</code> with a join handle to run a task to completion</figcaption>
 </figure>
-<p>This updated version runs until <em>both</em> loops finish:</p>
+<p>이렇게 고친 버전은 반복문 <em>두 개</em> 가 모두 끝날 때까지 실행됩니다:</p>
 <!-- Not extracting output because changes to this output aren't significant;
 the changes are likely to be due to the threads running differently rather than
 changes in the compiler -->
@@ -333,37 +333,37 @@ hi number 7 from the first task!
 hi number 8 from the first task!
 hi number 9 from the first task!
 </code></pre>
-<p>So far, it looks like async and threads give us similar outcomes, just with different syntax: using <code>await</code> instead of calling <code>join</code> on the join handle, and awaiting the <code>sleep</code> calls.</p>
-<p>The bigger difference is that we didn’t need to spawn another operating system thread to do this. In fact, we don’t even need to spawn a task here. Because async blocks compile to anonymous futures, we can put each loop in an async block and have the runtime run them both to completion using the <code>trpl::join</code> function.</p>
-<p>In the <a href="ch16-01-threads.html#waiting-for-all-threads-to-finish">“Waiting for All Threads to Finish”</a><!-- ignore --> section in Chapter 16, we showed how to use the <code>join</code> method on the <code>JoinHandle</code> type returned when you call <code>std::thread::spawn</code>. The <code>trpl::join</code> function is similar, but for futures. When you give it two futures, it produces a single new future whose output is a tuple containing the output of each future you passed in once they <em>both</em> complete. Thus, in Listing 17-8, we use <code>trpl::join</code> to wait for both <code>fut1</code> and <code>fut2</code> to finish. We do <em>not</em> await <code>fut1</code> and <code>fut2</code> but instead the new future produced by <code>trpl::join</code>. We ignore the output, because it’s just a tuple containing two unit values.</p>
+<p>지금까지는 async와 스레드가 문법만 다를 뿐 비슷한 결과를 내는 것처럼 보입니다. 조인 핸들에 <code>join</code> 을 호출하는 대신 <code>await</code> 를 쓰고, <code>sleep</code> 호출을 기다린다는 점만 다릅니다.</p>
+<p>더 큰 차이는 이를 위해 운영 체제 스레드를 하나 더 만들 필요가 없었다는 것입니다. 사실 여기서는 태스크를 만들 필요조차 없습니다. async 블록은 익명 퓨처로 컴파일되므로, 각 반복문을 async 블록에 넣고 <code>trpl::join</code> 함수로 런타임이 둘 다 끝까지 실행하게 할 수 있습니다.</p>
+<p>16장의 <a href="ch16-01-threads.html#waiting-for-all-threads-to-finish">“모든 스레드가 끝나기를 기다리기”</a><!-- ignore --> 섹션에서는 <code>std::thread::spawn</code> 을 호출하면 반환되는 <code>JoinHandle</code> 타입의 <code>join</code> 메서드를 사용하는 방법을 살펴봤습니다. <code>trpl::join</code> 함수도 비슷하지만 퓨처를 위한 것입니다. 퓨처 두 개를 넘기면, 두 퓨처가 <em>모두</em> 끝났을 때 각 퓨처의 출력을 담은 튜플을 출력으로 내는 새 퓨처 하나를 만들어 냅니다. 그래서 목록 17-8에서는 <code>trpl::join</code> 으로 <code>fut1</code> 과 <code>fut2</code> 가 둘 다 끝나기를 기다립니다. <code>fut1</code> 과 <code>fut2</code> 를 기다리는 것이 <em>아니라</em>, <code>trpl::join</code> 이 만든 새 퓨처를 기다립니다. 출력은 유닛 값 두 개가 든 튜플일 뿐이므로 무시합니다.</p>
 <figure class="listing" id="listing-17-8">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let fut1 = async {
             for i in 1..10 {
-                println!("첫 번째 태스크에서 안녕하세요 숫자 {i}!");
+                println!("hi number {i} from the first task!");
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let fut2 = async {
             for i in 1..5 {
-                println!("두 번째 태스크에서 안녕하세요 숫자 {i}!");
+                println!("hi number {i} from the second task!");
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         trpl::join(fut1, fut2).await;
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-8">Listing 17-8</a>: Using <code>trpl::join</code> to await two anonymous futures</figcaption>
 </figure>
-<p>이것을 실행하면 두 퓨처가 모두 완료될 때까지 실행되는 것을 볼 수 있습니다:</p>
+<p>실행해 보면 두 퓨처가 모두 끝까지 실행되는 것을 볼 수 있습니다:</p>
 <!-- Not extracting output because changes to this output aren't significant;
 the changes are likely to be due to the threads running differently rather than
 changes in the compiler -->
@@ -381,65 +381,65 @@ hi number 7 from the first task!
 hi number 8 from the first task!
 hi number 9 from the first task!
 </code></pre>
-<p>Now, you’ll see the exact same order every time, which is very different from what we saw with threads and with <code>trpl::spawn_task</code> in Listing 17-7. That is because the <code>trpl::join</code> function is <em>fair</em>, meaning it checks each future equally often, alternating between them, and never lets one race ahead if the other is ready. With threads, the operating system decides which thread to check and how long to let it run. With async Rust, the runtime decides which task to check. (In practice, the details get complicated because an async runtime might use operating system threads under the hood as part of how it manages concurrency, so guaranteeing fairness can be more work for a runtime—but it’s still possible!) Runtimes don’t have to guarantee fairness for any given operation, and they often offer different APIs to let you choose whether or not you want fairness.</p>
-<p>퓨처를 기다리는 몇 가지 변형을 시도해보고 어떻게 동작하는지 확인해 보세요:</p>
+<p>이제는 매번 똑같은 순서로 출력되는데, 이는 스레드나 목록 17-7의 <code>trpl::spawn_task</code> 에서 본 것과 아주 다릅니다. <code>trpl::join</code> 함수가 <em>공정(fair)</em> 하기 때문입니다. 즉, 각 퓨처를 똑같이 자주, 번갈아 가며 확인하고, 다른 퓨처가 준비되었는데 한쪽만 먼저 달려 나가게 두지 않습니다. 스레드에서는 어떤 스레드를 확인하고 얼마나 오래 실행할지를 운영 체제가 정합니다. async Rust에서는 어떤 태스크를 확인할지를 런타임이 정합니다. (실제로는 async 런타임이 동시성을 관리하면서 내부적으로 운영 체제 스레드를 쓸 수도 있어서 세부 사항이 복잡해지고, 그만큼 런타임이 공정성을 보장하기가 더 어려울 수 있습니다. 그래도 불가능하지는 않습니다!) 런타임이 모든 작업에 공정성을 보장해야 하는 것은 아니며, 공정성이 필요한지 고를 수 있도록 서로 다른 API를 제공하는 경우가 많습니다.</p>
+<p>퓨처를 기다리는 방식을 다음과 같이 바꿔 보면서 어떻게 동작하는지 확인해 보세요:</p>
 <ul>
-<li>루프 중 하나 또는 둘 다에서 비동기 블록을 제거해 보세요.</li>
-<li>각 비동기 블록을 정의한 직후에 기다려(await) 보세요.</li>
-<li>첫 번째 루프만 비동기 블록으로 감싸고, 두 번째 루프의 본문 뒤에서 결과 퓨처를 기다려 보세요.</li>
+<li>반복문 하나 또는 둘 다에서 async 블록을 없애 보세요.</li>
+<li>각 async 블록을 정의하자마자 바로 기다려 보세요.</li>
+<li>첫 번째 반복문만 async 블록으로 감싸고, 두 번째 반복문 본문 다음에 그 결과 퓨처를 기다려 보세요.</li>
 </ul>
-<p>추가적인 도전 과제로, 코드를 실행하기 <em>전에</em> 각 경우에 출력이 어떻게 될지 알아낼 수 있는지 확인해 보세요!</p>
+<p>좀 더 도전해 보고 싶다면, 코드를 실행하기 <em>전에</em> 각 경우에 어떻게 출력될지 맞혀 보세요!</p>
 <!-- Old headings. Do not remove or links may break. -->
 <p><a id="message-passing"></a> <a id="counting-up-on-two-tasks-using-message-passing"></a></p>
-<h3 id="sending-data-between-two-tasks-using-message-passing"><a class="header" href="#sending-data-between-two-tasks-using-message-passing">Sending Data Between Two Tasks Using Message Passing</a></h3>
-<p>Sharing data between futures will also be familiar: we’ll use message passing again, but this time with async versions of the types and functions. We’ll take a slightly different path than we did in the <a href="ch16-02-message-passing.html">“Transfer Data Between Threads with Message Passing”</a><!-- ignore --> section in Chapter 16 to illustrate some of the key differences between thread-based and futures-based concurrency. In Listing 17-9, we’ll begin with just a single async block—<em>not</em> spawning a separate task as we spawned a separate thread.</p>
+<h3 id="메시지-전달로-두-태스크-간에-데이터-보내기"><a class="header" href="#메시지-전달로-두-태스크-간에-데이터-보내기">메시지 전달로 두 태스크 간에 데이터 보내기</a></h3>
+<p>퓨처 간에 데이터를 공유하는 방법도 익숙할 것입니다. 이번에도 메시지 전달을 사용하지만, 이번에는 async 버전의 타입과 함수를 씁니다. 스레드 기반 동시성과 퓨처 기반 동시성의 주요 차이점을 보여 주기 위해, 16장의 <a href="ch16-02-message-passing.html">“메시지 전달로 스레드 간에 데이터 주고받기”</a><!-- ignore --> 섹션과는 조금 다른 방식으로 진행하겠습니다. 목록 17-9에서는 async 블록 하나로 시작합니다. 스레드를 따로 만들었던 것처럼 태스크를 따로 만들지는 <em>않습니다</em>.</p>
 <figure class="listing" id="listing-17-9">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let (tx, mut rx) = trpl::channel();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
-        let val = String::from("안녕");
+
+        let val = String::from("hi");
         tx.send(val).unwrap();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let received = rx.recv().await.unwrap();
         println!("received '{received}'");
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-9">Listing 17-9</a>: Creating an async channel and assigning the two halves to <code>tx</code> and <code>rx</code></figcaption>
 </figure>
-<p>여기서 우리는 16장에서 스레드와 함께 사용했던 다중 생산자, 단일 소비자 채널 API의 비동기 버전인 <code>trpl::channel</code> 을 사용합니다. API의 비동기 버전은 스레드 기반 버전과 조금 다를 뿐입니다: 불변 수신자 <code>rx</code> 대신 가변 수신자를 사용하며, <code>recv</code> 메서드는 값을 직접 생성하는 대신 우리가 기다려야 하는 퓨처를 생성합니다. 이제 우리는 송신자에서 수신자로 메시지를 보낼 수 있습니다. 별도의 스레드나 태스크를 생성할 필요가 없다는 점에 주목하세요; 우리는 단지 <code>rx.recv</code> 호출을 기다리기만 하면 됩니다.</p>
-<p><code>std::mpsc::channel</code> 의 동기 <code>Receiver::recv</code> 메서드는 메시지를 받을 때까지 차단합니다. <code>trpl::Receiver::recv</code> 메서드는 비동기이므로 그렇지 않습니다. 차단하는 대신, 메시지를 받거나 채널의 송신 측이 닫힐 때까지 제어를 런타임에 다시 넘깁니다. 반면, <code>send</code> 호출은 차단하지 않으므로 기다리지 않습니다. 우리가 보내는 채널이 제한이 없기 때문에(unbounded) 기다릴 필요가 없습니다.</p>
+<p>여기서는 16장에서 스레드와 함께 썼던 다중 생산자, 단일 소비자 채널 API의 async 버전인 <code>trpl::channel</code> 을 사용합니다. async 버전의 API는 스레드 기반 버전과 조금만 다릅니다. 수신자 <code>rx</code> 가 불변이 아니라 가변이고, <code>recv</code> 메서드가 값을 바로 내놓는 대신 기다려야 하는 퓨처를 내놓습니다. 이제 송신자에서 수신자로 메시지를 보낼 수 있습니다. 스레드는커녕 태스크도 따로 만들 필요가 없다는 점에 주목하세요. <code>rx.recv</code> 호출을 기다리기만 하면 됩니다.</p>
+<p><code>std::mpsc::channel</code> 의 동기 메서드 <code>Receiver::recv</code> 는 메시지를 받을 때까지 블록합니다. <code>trpl::Receiver::recv</code> 메서드는 async이므로 블록하지 않습니다. 대신 메시지를 받거나 채널의 송신 쪽이 닫힐 때까지 제어권을 런타임에 돌려줍니다. 반면 <code>send</code> 호출은 블록하지 않으므로 기다리지 않습니다. 메시지를 보내는 채널에 크기 제한이 없으므로(unbounded) 블록할 필요가 없습니다.</p>
 <section class="note" aria-role="note">
-<p>Note: Because all of this async code runs in an async block in a <code>trpl::block_on</code> call, everything within it can avoid blocking. However, the code <em>outside</em> it will block on the <code>block_on</code> function returning. That’s the whole point of the <code>trpl::block_on</code> function: it lets you <em>choose</em> where to block on some set of async code, and thus where to transition between sync and async code.</p>
+<p>참고: 이 async 코드는 모두 <code>trpl::block_on</code> 호출 안의 async 블록에서 실행되므로, 그 안에서는 블록을 피할 수 있습니다. 하지만 그 <em>바깥</em> 코드는 <code>block_on</code> 함수가 반환될 때까지 블록됩니다. 이것이 바로 <code>trpl::block_on</code> 함수의 핵심입니다. 이 함수를 쓰면 async 코드 묶음을 어디서 블록할지, 즉 동기 코드와 async 코드가 어디서 전환될지를 <em>선택</em> 할 수 있습니다.</p>
 </section>
-<p>이 예제에서 두 가지 점에 주목하세요. 첫째, 메시지가 즉시 도착할 것입니다. 둘째, 여기서 퓨처를 사용하지만 아직 동시성은 없습니다. 목록의 모든 것은 퓨처가 관련되지 않은 것처럼 순차적으로 발생합니다.</p>
-<p>목록 17-10과 같이 일련의 메시지를 보내고 그 사이에 잠을 자게 함으로써 첫 번째 부분을 해결해 봅시다.</p>
+<p>이 예제에서 두 가지를 눈여겨보세요. 첫째, 메시지는 바로 도착합니다. 둘째, 여기서 퓨처를 사용하기는 했지만 아직 동시성은 없습니다. 목록의 모든 코드는 퓨처가 없을 때와 똑같이 차례대로 실행됩니다.</p>
+<p>첫 번째 문제부터 해결해 봅시다. 목록 17-10처럼 메시지를 여러 개 보내고 그 사이마다 잠깐씩 잠들게 합니다.</p>
 <!-- We cannot test this one because it never stops! -->
 <figure class="listing" id="listing-17-10">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let (tx, mut rx) = trpl::channel();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let vals = vec![
-            String::from("안녕"),
+            String::from("hi"),
             String::from("from"),
             String::from("the"),
             String::from("future"),
         ];
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         for val in vals {
             tx.send(val).unwrap();
             trpl::sleep(Duration::from_millis(500)).await;
         }
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         while let Some(value) = rx.recv().await {
             println!("received '{value}'");
         }
@@ -447,136 +447,136 @@ hi number 9 from the first task!
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-10">Listing 17-10</a>: Sending and receiving multiple messages over the async channel and sleeping with an <code>await</code> between each message</figcaption>
 </figure>
-<p>메시지를 보내는 것 외에도, 우리는 메시지를 받아야 합니다. 이 경우, 얼마나 많은 메시지가 들어올지 알고 있기 때문에 <code>rx.recv().await</code> 를 네 번 호출하여 수동으로 수행할 수 있습니다. 하지만 실제 세계에서는 일반적으로 <em>알 수 없는</em> 수의 메시지를 기다리게 되므로, 더 이상 메시지가 없다고 판단할 때까지 계속 기다려야 합니다.</p>
-<p>In Listing 16-10, we used a <code>for</code> loop to process all the items received from a synchronous channel. Rust doesn’t yet have a way to use a <code>for</code> loop with an <em>asynchronously produced</em> series of items, however, so we need to use a loop we haven’t seen before: the <code>while let</code> conditional loop. This is the loop version of the <code>if let</code> construct we saw back in the <a href="ch06-03-if-let.html">“Concise Control Flow with <code>if let</code> and <code>let...else</code>”</a><!-- ignore --> section in Chapter 6. The loop will continue executing as long as the pattern it specifies continues to match the value.</p>
-<p><code>rx.recv</code> 호출은 퓨처를 생성하며, 우리는 이를 기다립니다. 런타임은 준비될 때까지 퓨처를 일시 중지합니다. 메시지가 도착하면, 메시지가 도착하는 횟수만큼 퓨처는 <code>Some(message)</code> 로 해결됩니다. 채널이 닫히면, 메시지가 도착했는지 여부에 관계없이 퓨처는 대신 <code>None</code> 으로 해결되어 더 이상 값이 없음을 나타내며, 따라서 폴링을 중지(즉, 기다림을 중지)해야 합니다.</p>
-<p><code>while let</code> 루프는 이 모든 것을 하나로 묶습니다. <code>rx.recv().await</code> 호출의 결과가 <code>Some(message)</code> 이면, <code>if let</code> 과 마찬가지로 메시지에 접근하여 루프 본문에서 사용할 수 있습니다. 결과가 <code>None</code> 이면 루프가 종료됩니다. 루프가 완료될 때마다 다시 await 지점에 도달하므로, 런타임은 다른 메시지가 도착할 때까지 다시 일시 중지합니다.</p>
-<p>The code now successfully sends and receives all of the messages. Unfortunately, there are still a couple of problems. For one thing, the messages do not arrive at half-second intervals. They arrive all at once, 2 seconds (2,000 milliseconds) after we start the program. For another, this program also never exits! Instead, it waits forever for new messages. You will need to shut it down using <kbd>ctrl</kbd>-<kbd>C</kbd>.</p>
-<h4 id="code-within-one-async-block-executes-linearly"><a class="header" href="#code-within-one-async-block-executes-linearly">Code Within One Async Block Executes Linearly</a></h4>
-<p>왜 메시지가 각각의 지연 시간과 함께 도착하지 않고 전체 지연 후 한꺼번에 도착하는지 살펴보는 것부터 시작해 봅시다. 주어진 비동기 블록 내에서, 코드에 <code>await</code> 키워드가 나타나는 순서는 프로그램이 실행될 때 실행되는 순서와 같습니다.</p>
-<p>목록 17-10에는 단 하나의 비동기 블록만 있으므로, 그 안의 모든 것은 선형적으로 실행됩니다. 여전히 동시성은 없습니다. 모든 <code>tx.send</code> 호출은 모든 <code>trpl::sleep</code> 호출 및 관련 await 지점과 섞여서 발생합니다. 그 후에야 <code>while let</code> 루프가 <code>recv</code> 호출의 <code>await</code> 지점을 통과할 수 있습니다.</p>
-<p>To get the behavior we want, where the sleep delay happens between each message, we need to put the <code>tx</code> and <code>rx</code> operations in their own async blocks, as shown in Listing 17-11. Then the runtime can execute each of them separately using <code>trpl::join</code>, just as in Listing 17-8. Once again, we await the result of calling <code>trpl::join</code>, not the individual futures. If we awaited the individual futures in sequence, we would just end up back in a sequential flow—exactly what we’re trying <em>not</em> to do.</p>
+<p>메시지를 보내는 것뿐만 아니라 받기도 해야 합니다. 이 경우에는 메시지가 몇 개 들어올지 알고 있으므로 <code>rx.recv().await</code> 를 직접 네 번 호출해도 됩니다. 하지만 실제로는 보통 몇 개가 올지 <em>모르는</em> 메시지를 기다리게 되므로, 더 이상 메시지가 없다고 판단할 때까지 계속 기다려야 합니다.</p>
+<p>목록 16-10에서는 동기 채널에서 받은 항목을 모두 처리하기 위해 <code>for</code> 반복문을 사용했습니다. 하지만 Rust에는 아직 <em>비동기적으로 만들어지는</em> 항목들에 <code>for</code> 반복문을 쓰는 방법이 없으므로, 처음 보는 반복문인 <code>while let</code> 조건 반복문을 써야 합니다. 이는 6장의 <a href="ch06-03-if-let.html">“<code>if let</code> 과 <code>let...else</code> 로 간결하게 제어 흐름 작성하기”</a><!-- ignore --> 섹션에서 본 <code>if let</code> 구문의 반복문 버전입니다. 이 반복문은 지정한 패턴이 값과 일치하는 동안 계속 실행됩니다.</p>
+<p><code>rx.recv</code> 호출은 퓨처를 만들어 내고, 우리는 이를 기다립니다. 런타임은 퓨처가 준비될 때까지 멈춰 둡니다. 메시지가 도착하면 퓨처는 메시지가 올 때마다 <code>Some(message)</code> 로 완료됩니다. 채널이 닫히면, 메시지가 <em>하나라도</em> 왔는지와 상관없이 퓨처는 <code>None</code> 으로 완료되어 더 이상 값이 없으니 폴링, 즉 기다리기를 멈춰야 한다는 것을 알려 줍니다.</p>
+<p><code>while let</code> 반복문은 이 모든 것을 하나로 묶어 줍니다. <code>rx.recv().await</code> 호출의 결과가 <code>Some(message)</code> 이면 <code>if let</code> 에서처럼 메시지에 접근해서 반복문 본문에서 쓸 수 있습니다. 결과가 <code>None</code> 이면 반복문이 끝납니다. 반복문이 한 바퀴 돌 때마다 다시 await 지점에 도달하므로, 런타임은 다음 메시지가 올 때까지 다시 멈춰 둡니다.</p>
+<p>이제 코드는 모든 메시지를 제대로 보내고 받습니다. 하지만 아쉽게도 아직 문제가 두 가지 있습니다. 첫째, 메시지가 0.5초 간격으로 도착하지 않습니다. 프로그램을 시작하고 2초(2,000밀리초) 뒤에 한꺼번에 도착합니다. 둘째, 이 프로그램은 끝나지도 않습니다! 대신 새 메시지를 영원히 기다립니다. <kbd>ctrl</kbd>-<kbd>C</kbd>로 종료해야 합니다.</p>
+<h4 id="하나의-async-블록-안의-코드는-순서대로-실행된다"><a class="header" href="#하나의-async-블록-안의-코드는-순서대로-실행된다">하나의 async 블록 안의 코드는 순서대로 실행된다</a></h4>
+<p>먼저 메시지가 하나씩 간격을 두고 오지 않고, 전체 지연 시간이 지난 뒤에 한꺼번에 오는 이유부터 살펴봅시다. 하나의 async 블록 안에서는, 코드에 <code>await</code> 키워드가 나오는 순서가 곧 프로그램이 실행될 때 실행되는 순서입니다.</p>
+<p>목록 17-10에는 async 블록이 하나뿐이므로, 그 안의 모든 코드가 순서대로 실행됩니다. 여전히 동시성은 없습니다. <code>tx.send</code> 호출이 모두 <code>trpl::sleep</code> 호출 및 그에 딸린 await 지점과 번갈아 가며 실행됩니다. 그것이 다 끝난 뒤에야 <code>while let</code> 반복문이 <code>recv</code> 호출의 <code>await</code> 지점에 도달합니다.</p>
+<p>메시지마다 지연이 생기는 원래 의도대로 동작하게 하려면, 목록 17-11처럼 <code>tx</code> 작업과 <code>rx</code> 작업을 각각 별도의 async 블록에 넣어야 합니다. 그러면 런타임이 목록 17-8에서처럼 <code>trpl::join</code> 을 사용해 둘을 따로 실행할 수 있습니다. 이번에도 개별 퓨처가 아니라 <code>trpl::join</code> 호출의 결과를 기다립니다. 개별 퓨처를 차례로 기다리면 결국 다시 순차적인 흐름으로 돌아가는데, 이것이 바로 우리가 피하려는 상황입니다.</p>
 <!-- We cannot test this one because it never stops! -->
 <figure class="listing" id="listing-17-11">
 <span class="file-name">Filename: src/main.rs</span>
 <pre><code class="language-rust ignore"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span><span class="boring">        let (tx, mut rx) = trpl::channel();
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span>        let tx_fut = async {
             let vals = vec![
-                String::from("안녕"),
+                String::from("hi"),
                 String::from("from"),
                 String::from("the"),
                 String::from("future"),
             ];
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
             for val in vals {
                 tx.send(val).unwrap();
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let rx_fut = async {
             while let Some(value) = rx.recv().await {
                 println!("received '{value}'");
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         trpl::join(tx_fut, rx_fut).await;
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-11">Listing 17-11</a>: Separating <code>send</code> and <code>recv</code> into their own <code>async</code> blocks and awaiting the futures for those blocks</figcaption>
 </figure>
-<p>목록 17-11의 업데이트된 코드를 사용하면 메시지가 2초 후에 한꺼번에 출력되는 대신 500밀리초 간격으로 출력됩니다.</p>
-<h4 id="moving-ownership-into-an-async-block"><a class="header" href="#moving-ownership-into-an-async-block">Moving Ownership Into an Async Block</a></h4>
-<p>The program still never exits, though, because of the way the <code>while let</code> loop interacts with <code>trpl::join</code>:</p>
+<p>목록 17-11처럼 코드를 고치면 메시지가 2초 뒤에 한꺼번에 출력되지 않고 500밀리초 간격으로 출력됩니다.</p>
+<h4 id="async-블록으로-소유권-옮기기"><a class="header" href="#async-블록으로-소유권-옮기기">async 블록으로 소유권 옮기기</a></h4>
+<p>하지만 <code>while let</code> 반복문과 <code>trpl::join</code> 이 맞물려 동작하는 방식 때문에 프로그램은 여전히 끝나지 않습니다:</p>
 <ul>
-<li><code>trpl::join</code> 에서 반환된 퓨처는 전달된 <em>두</em> 퓨처가 모두 완료된 후에만 완료됩니다.</li>
-<li>The <code>tx_fut</code> future completes once it finishes sleeping after sending the last message in <code>vals</code>.</li>
-<li>The <code>rx_fut</code> future won’t complete until the <code>while let</code> loop ends.</li>
-<li><code>while let</code> 루프는 <code>rx.recv</code> 를 기다리는 과정(await)에서 <code>None</code> 이 생성될 때까지 끝나지 않습니다.</li>
-<li><code>rx.recv</code> 를 기다리는 과정은 채널의 반대편 끝이 닫힌 후에야 <code>None</code> 을 반환합니다.</li>
-<li>채널은 우리가 <code>rx.close</code> 를 호출하거나 송신 측인 <code>tx</code> 가 드롭될 때만 닫힙니다.</li>
-<li>We don’t call <code>rx.close</code> anywhere, and <code>tx</code> won’t be dropped until the outermost async block passed to <code>trpl::block_on</code> ends.</li>
-<li>그 블록은 <code>trpl::join</code> 이 완료될 때까지 차단되어 끝날 수 없으며, 이는 우리를 다시 이 목록의 처음으로 되돌려 보냅니다.</li>
+<li><code>trpl::join</code> 이 반환한 퓨처는 넘겨받은 퓨처 <em>두 개</em> 가 모두 끝나야만 끝납니다.</li>
+<li><code>tx_fut</code> 퓨처는 <code>vals</code> 의 마지막 메시지를 보내고 잠들었다가 깨어나면 끝납니다.</li>
+<li><code>rx_fut</code> 퓨처는 <code>while let</code> 반복문이 끝나야 끝납니다.</li>
+<li><code>while let</code> 반복문은 <code>rx.recv</code> 를 기다린 결과가 <code>None</code> 이어야 끝납니다.</li>
+<li><code>rx.recv</code> 를 기다린 결과는 채널의 반대쪽이 닫혀야만 <code>None</code> 이 됩니다.</li>
+<li>채널은 <code>rx.close</code> 를 호출하거나 송신 쪽인 <code>tx</code> 가 드롭되어야만 닫힙니다.</li>
+<li><code>rx.close</code> 는 어디에서도 호출하지 않고, <code>tx</code> 는 <code>trpl::block_on</code> 에 넘긴 가장 바깥 async 블록이 끝나야 드롭됩니다.</li>
+<li>그런데 이 블록은 <code>trpl::join</code> 이 끝나기를 기다리며 블록되어 있으므로 끝날 수 없고, 그러면 다시 이 목록의 맨 처음으로 돌아갑니다.</li>
 </ul>
-<p>Right now, the async block where we send the messages only <em>borrows</em> <code>tx</code> because sending a message doesn’t require ownership, but if we could <em>move</em> <code>tx</code> into that async block, it would be dropped once that block ends. In the <a href="ch13-01-closures.html#capturing-references-or-moving-ownership">“Capturing References or Moving Ownership”</a><!-- ignore --> section in Chapter 13, you learned how to use the <code>move</code> keyword with closures, and, as discussed in the <a href="ch16-01-threads.html#using-move-closures-with-threads">“Using <code>move</code> Closures with Threads”</a><!-- ignore --> section in Chapter 16, we often need to move data into closures when working with threads. The same basic dynamics apply to async blocks, so the <code>move</code> keyword works with async blocks just as it does with closures.</p>
-<p>In Listing 17-12, we change the block used to send messages from <code>async</code> to <code>async move</code>.</p>
+<p>지금 메시지를 보내는 async 블록은 <code>tx</code> 를 <em>빌리기만</em> 합니다. 메시지를 보내는 데는 소유권이 필요 없기 때문입니다. 하지만 <code>tx</code> 를 그 async 블록 안으로 <em>옮길</em> 수 있다면, 블록이 끝날 때 <code>tx</code> 가 드롭될 것입니다. 13장의 <a href="ch13-01-closures.html#capturing-references-or-moving-ownership">“참조를 캡처하거나 소유권 이동하기”</a><!-- ignore --> 섹션에서 클로저에 <code>move</code> 키워드를 쓰는 방법을 배웠고, 16장의 <a href="ch16-01-threads.html#using-move-closures-with-threads">“스레드에 <code>move</code> 클로저 사용하기”</a><!-- ignore --> 섹션에서 다뤘듯이 스레드를 다룰 때는 데이터를 클로저 안으로 옮겨야 하는 경우가 많습니다. async 블록에도 기본적으로 같은 원리가 적용되므로, <code>move</code> 키워드는 클로저에서와 똑같이 async 블록에서도 동작합니다.</p>
+<p>목록 17-12에서는 메시지를 보내는 블록을 <code>async</code> 에서 <code>async move</code> 로 바꿉니다.</p>
 <figure class="listing" id="listing-17-12">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let (tx, mut rx) = trpl::channel();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let tx_fut = async move {
             // --생략--
 <span class="boring">            let vals = vec![
-</span><span class="boring">                String::from("안녕"),
+</span><span class="boring">                String::from("hi"),
 </span><span class="boring">                String::from("from"),
 </span><span class="boring">                String::from("the"),
 </span><span class="boring">                String::from("future"),
 </span><span class="boring">            ];
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">            for val in vals {
 </span><span class="boring">                tx.send(val).unwrap();
 </span><span class="boring">                trpl::sleep(Duration::from_millis(500)).await;
 </span><span class="boring">            }
 </span><span class="boring">        };
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        let rx_fut = async {
 </span><span class="boring">            while let Some(value) = rx.recv().await {
 </span><span class="boring">                println!("received '{value}'");
 </span><span class="boring">            }
 </span><span class="boring">        };
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">        trpl::join(tx_fut, rx_fut).await;
 </span><span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-12">Listing 17-12</a>: A revision of the code from Listing 17-11 that correctly shuts down when complete</figcaption>
 </figure>
-<p>When we run <em>this</em> version of the code, it shuts down gracefully after the last message is sent and received. Next, let’s see what would need to change to send data from more than one future.</p>
-<h4 id="joining-a-number-of-futures-with-the-join-macro"><a class="header" href="#joining-a-number-of-futures-with-the-join-macro">Joining a Number of Futures with the <code>join!</code> Macro</a></h4>
-<p>이 비동기 채널은 다중 생산자 채널이기도 하므로, 목록 17-13과 같이 여러 퓨처에서 메시지를 보내고 싶다면 <code>tx</code> 에 대해 <code>clone</code> 을 호출할 수 있습니다.</p>
+<p><em>이</em> 버전의 코드를 실행하면 마지막 메시지를 보내고 받은 뒤 깔끔하게 종료됩니다. 다음으로, 둘 이상의 퓨처에서 데이터를 보내려면 무엇을 바꿔야 하는지 알아봅시다.</p>
+<h4 id="join-매크로로-여러-퓨처-합치기"><a class="header" href="#join-매크로로-여러-퓨처-합치기"><code>join!</code> 매크로로 여러 퓨처 합치기</a></h4>
+<p>이 async 채널도 다중 생산자 채널이므로, 목록 17-13처럼 여러 퓨처에서 메시지를 보내고 싶다면 <code>tx</code> 에 <code>clone</code> 을 호출하면 됩니다.</p>
 <figure class="listing" id="listing-17-13">
 <span class="file-name">Filename: src/main.rs</span>
 <pre class="playground"><code class="language-rust edition2024"><span class="boring">extern crate trpl; // mdbook 테스트에 필요함
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">use std::time::Duration;
-</span><span class="boring">제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+</span><span class="boring">
 </span><span class="boring">fn main() {
 </span><span class="boring">    trpl::block_on(async {
 </span>        let (tx, mut rx) = trpl::channel();
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let tx1 = tx.clone();
         let tx1_fut = async move {
             let vals = vec![
-                String::from("안녕"),
+                String::from("hi"),
                 String::from("from"),
                 String::from("the"),
                 String::from("future"),
             ];
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
             for val in vals {
                 tx1.send(val).unwrap();
                 trpl::sleep(Duration::from_millis(500)).await;
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let rx_fut = async {
             while let Some(value) = rx.recv().await {
                 println!("received '{value}'");
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         let tx_fut = async move {
             let vals = vec![
                 String::from("more"),
@@ -584,22 +584,22 @@ hi number 9 from the first task!
                 String::from("for"),
                 String::from("you"),
             ];
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
             for val in vals {
                 tx.send(val).unwrap();
                 trpl::sleep(Duration::from_millis(1500)).await;
             }
         };
-제네릭 타입 파라미터를 사용할 때, 제네릭 타입에 대한 기본 구체 타입을 지정할 수 있습니다. 이렇게 하면 기본 타입이 작동하는 경우 트레이트 구현자가 구체 타입을 지정할 필요가 없습니다. 제네릭 타입을 선언할 때 `&lt;PlaceholderType=ConcreteType&gt;` 문법을 사용하여 기본 타입을 지정합니다.
+
         trpl::join!(tx1_fut, tx_fut, rx_fut);
 <span class="boring">    });
 </span><span class="boring">}</span></code></pre>
 <figcaption><a href="#listing-17-13">Listing 17-13</a>: Using multiple producers with async blocks</figcaption>
 </figure>
-<p>먼저 <code>tx</code> 를 클론하여 첫 번째 비동기 블록 외부에서 <code>tx1</code> 을 생성합니다. 이전에 <code>tx</code> 로 했던 것과 마찬가지로 <code>tx1</code> 을 해당 블록으로 이동시킵니다. 그런 다음 나중에 원래의 <code>tx</code> 를 <em>새로운</em> 비동기 블록으로 이동시키고, 거기서 약간 더 느린 지연 시간으로 더 많은 메시지를 보냅니다. 우리는 우연히 이 새로운 비동기 블록을 메시지 수신을 위한 비동기 블록 뒤에 두었지만, 그 앞에 두어도 상관없습니다. 핵심은 퓨처가 생성되는 순서가 아니라 기다려지는(await) 순서입니다.</p>
-<p>Both of the async blocks for sending messages need to be <code>async move</code> blocks so that both <code>tx</code> and <code>tx1</code> get dropped when those blocks finish. Otherwise, we’ll end up back in the same infinite loop we started out in.</p>
-<p>Finally, we switch from <code>trpl::join</code> to <code>trpl::join!</code> to handle the additional future: the <code>join!</code> macro awaits an arbitrary number of futures where we know the number of futures at compile time. We’ll discuss awaiting a collection of an unknown number of futures later in this chapter.</p>
-<p>Now we see all the messages from both sending futures, and because the sending futures use slightly different delays after sending, the messages are also received at those different intervals:</p>
+<p>먼저 첫 번째 async 블록 바깥에서 <code>tx</code> 를 복제해 <code>tx1</code> 을 만듭니다. 그리고 앞에서 <code>tx</code> 로 했던 것처럼 <code>tx1</code> 을 그 블록 안으로 옮깁니다. 그런 다음 원래의 <code>tx</code> 를 <em>새로운</em> async 블록으로 옮기고, 거기서 조금 더 긴 간격으로 메시지를 더 보냅니다. 여기서는 이 새 async 블록을 메시지를 받는 async 블록 뒤에 두었지만, 앞에 두어도 상관없습니다. 중요한 것은 퓨처를 만드는 순서가 아니라 기다리는 순서입니다.</p>
+<p>메시지를 보내는 두 async 블록은 모두 <code>async move</code> 블록이어야 합니다. 그래야 블록이 끝날 때 <code>tx</code> 와 <code>tx1</code> 이 모두 드롭됩니다. 그렇지 않으면 처음과 같은 무한 반복에 다시 빠지게 됩니다.</p>
+<p>마지막으로, 추가된 퓨처를 처리하기 위해 <code>trpl::join</code> 대신 <code>trpl::join!</code> 을 사용합니다. <code>join!</code> 매크로는 컴파일 타임에 개수를 알 수 있는 퓨처라면 몇 개든 기다릴 수 있습니다. 개수를 모르는 퓨처의 컬렉션을 기다리는 방법은 이 장의 뒷부분에서 다룹니다.</p>
+<p>이제 두 송신 퓨처가 보낸 메시지가 모두 보이고, 송신 퓨처들이 메시지를 보낸 뒤 기다리는 시간이 조금씩 다르므로 메시지도 서로 다른 간격으로 수신됩니다:</p>
 <!-- Not extracting output because changes to this output aren't significant;
 the changes are likely to be due to the threads running differently rather than
 changes in the compiler -->
@@ -612,7 +612,7 @@ received 'future'
 received 'for'
 received 'you'
 </code></pre>
-<p>We’ve explored how to use message passing to send data between futures, how code within an async block runs sequentially, how to move ownership into an async block, and how to join multiple futures. Next, let’s discuss how and why to tell the runtime it can switch to another task.</p>
+<p>지금까지 메시지 전달로 퓨처 간에 데이터를 보내는 방법, async 블록 안의 코드가 순서대로 실행되는 방식, async 블록으로 소유권을 옮기는 방법, 여러 퓨처를 합치는 방법을 살펴봤습니다. 다음으로, 런타임에게 다른 태스크로 전환해도 된다고 알려 주는 방법과 그 이유를 알아봅시다.</p>
 
                     </main>
 

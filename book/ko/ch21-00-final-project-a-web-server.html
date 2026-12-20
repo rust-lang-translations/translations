@@ -96,10 +96,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7627f7c0.js";
+            window.path_to_searchindex_js = "searchindex-0cf0992d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a05ef4ad.js"></script>
+        <script src="toc-8128a637.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,21 +239,21 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="최종-프로젝트-멀티스레드-웹-서버-만들기"><a class="header" href="#최종-프로젝트-멀티스레드-웹-서버-만들기">최종 프로젝트: 멀티스레드 웹 서버 만들기</a></h1>
-<p>긴 여정이었지만, 이제 책의 끝에 도달했습니다. 이 장에서는 마지막 장들에서 다루었던 개념 중 일부를 보여주고 이전 레슨들을 요약하기 위해 한 가지 프로젝트를 더 함께 만들어 보겠습니다.</p>
-<p>For our final project, we’ll make a web server that says “Hello!” and looks like Figure 21-1 in a web browser.</p>
-<p>웹 서버를 구축하기 위한 계획은 다음과 같습니다.</p>
+<p>긴 여정이었지만 드디어 이 책의 끝에 도착했습니다. 이 장에서는 프로젝트를 하나 더 함께 만들면서, 마지막 몇 장에서 다룬 개념을 실제로 써 보고 앞에서 배운 내용도 다시 짚어 보겠습니다.</p>
+<p>최종 프로젝트로, “Hello!”라고 인사하고 웹 브라우저에서 그림 21-1처럼 보이는 웹 서버를 만들겠습니다.</p>
+<p>웹 서버를 만드는 계획은 다음과 같습니다:</p>
 <ol>
-<li>TCP와 HTTP에 대해 조금 배우기</li>
-<li>소켓에서 TCP 연결 대기하기</li>
-<li>소수의 HTTP 요청 파싱하기</li>
-<li>적절한 HTTP 응답 생성하기</li>
-<li>스레드 풀을 사용하여 서버의 처리량 개선하기</li>
+<li>TCP와 HTTP에 대해 조금 알아보기</li>
+<li>소켓에서 TCP 연결 기다리기</li>
+<li>몇 가지 HTTP 요청 파싱하기</li>
+<li>올바른 HTTP 응답 만들기</li>
+<li>스레드 풀로 서버의 처리량 개선하기</li>
 </ol>
 <img alt="Screenshot of a web browser visiting the address 127.0.0.1:8080 displaying a webpage with the text content “Hello! Hi from Rust”" src="img/trpl21-01.png" class="center" style="width: 50%;" />
-<p><span class="caption">그림 21-1: 우리의 마지막 공동 프로젝트</span></p>
-<p>Before we get started, we should mention two details. First, the method we’ll use won’t be the best way to build a web server with Rust. Community members have published a number of production-ready crates available at <a href="https://crates.io/">crates.io</a> that provide more complete web server and thread pool implementations than we’ll build. However, our intention in this chapter is to help you learn, not to take the easy route. Because Rust is a systems programming language, we can choose the level of abstraction we want to work with and can go to a lower level than is possible or practical in other languages.</p>
-<p>둘째, 여기서는 async와 await를 사용하지 않을 것입니다. 스레드 풀을 구축하는 것만으로도 충분히 도전적인 과제이며, 여기에 비동기 런타임 구축까지 추가하고 싶지는 않기 때문입니다! 하지만 이번 장에서 보게 될 몇 가지 동일한 문제들에 async와 await가 어떻게 적용될 수 있는지 언급할 것입니다. 궁극적으로 17장에서 언급했듯이, 많은 비동기 런타임들은 작업을 관리하기 위해 스레드 풀을 사용합니다.</p>
-<p>We’ll therefore write the basic HTTP server and thread pool manually so that you can learn the general ideas and techniques behind the crates you might use in the future.</p>
+<p><span class="caption">그림 21-1: 함께 만들 최종 프로젝트</span></p>
+<p>시작하기 전에 두 가지를 짚고 넘어가겠습니다. 첫째, 여기서 쓸 방법이 Rust로 웹 서버를 만드는 가장 좋은 방법은 아닙니다. <a href="https://crates.io/">crates.io</a>에는 커뮤니티 구성원들이 게시한, 실제 서비스에 바로 쓸 수 있는 크레이트가 많이 있으며, 우리가 만들 것보다 훨씬 완성도 높은 웹 서버와 스레드 풀 구현을 제공합니다. 하지만 이 장의 목적은 쉬운 길을 가는 것이 아니라 배우는 것입니다. Rust는 시스템 프로그래밍 언어이므로 원하는 추상화 수준을 고를 수 있고, 다른 언어에서는 불가능하거나 현실적이지 않은 낮은 수준까지 내려갈 수 있습니다.</p>
+<p>둘째, 여기서는 async와 await를 쓰지 않습니다. async 런타임까지 만들지 않더라도 스레드 풀을 만드는 것만으로 충분히 어려운 과제이기 때문입니다! 다만 이 장에서 만나는 문제 중 일부에 async와 await를 어떻게 적용할 수 있는지는 짚어 보겠습니다. 17장에서 말했듯이, 결국 많은 async 런타임이 작업을 관리하는 데 스레드 풀을 씁니다.</p>
+<p>그래서 기본적인 HTTP 서버와 스레드 풀을 직접 작성하면서, 나중에 쓰게 될 크레이트 밑에 깔린 전반적인 아이디어와 기법을 배워 보겠습니다.</p>
 
                     </main>
 
