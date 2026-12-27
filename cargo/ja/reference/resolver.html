@@ -97,7 +97,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1d4d34d4.js";
+            window.path_to_searchindex_js = "../searchindex-1159e67e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-eaea3cac.js"></script>
@@ -464,6 +464,7 @@ serde = {version = "1.0", features = ["std"]}
 <p>For example, it is an error if one package depends on <a href="https://crates.io/crates/libgit2-sys"><code>libgit2-sys</code></a> version <code>0.11</code> and another depends on <code>0.12</code>, because Cargo is unable to unify those, but they both link to the <code>git2</code> native library. Due to this requirement, it is encouraged to be very careful when making SemVer-incompatible releases with the <code>links</code> field if your library is in common use.</p>
 <h3 id="yanked-versions"><a class="header" href="#yanked-versions">Yanked versions</a></h3>
 <p><a href="publishing.html#cargo-yank">Yanked releases</a> are those that are marked that they should not be used. When the resolver is building the graph, it will ignore all yanked releases unless they already exist in the <code>Cargo.lock</code> file or are explicitly requested by the <a href="../commands/cargo-update.html#option-cargo-update---precise"><code>--precise</code></a> flag of <code>cargo update</code>.</p>
+<p>When <a href="../commands/cargo-update.html"><code>cargo update</code></a> updates a package whose release in <code>Cargo.lock</code> is yanked, it selects a newer release that is not yanked if one is available, and keeps the yanked release otherwise. It does not move back to an older release. To select an older release, use the <a href="../commands/cargo-update.html#option-cargo-update---precise"><code>--precise</code></a> flag.</p>
 <h2 id="dependency-updates"><a class="header" href="#dependency-updates">Dependency updates</a></h2>
 <p>Dependency resolution is automatically performed by all Cargo commands that need to know about the dependency graph. For example, <a href="../commands/cargo-build.html"><code>cargo build</code></a> will run the resolver to discover all the dependencies to build. After the first time it runs, the result is stored in the <code>Cargo.lock</code> file. Subsequent commands will run the resolver, keeping dependencies locked to the versions in <code>Cargo.lock</code> <em>if it can</em>.</p>
 <p>If the dependency list in <code>Cargo.toml</code> has been modified, for example changing the version of a dependency from <code>1.0</code> to <code>2.0</code>, then the resolver will select a new version for that dependency that matches the new requirements. If that new dependency introduces new requirements, those new requirements may also trigger additional updates. The <code>Cargo.lock</code> file will be updated with the new result. The <code>--locked</code> or <code>--frozen</code> flags can be used to change this behavior to prevent automatic updates when requirements change, and return an error instead.</p>
@@ -580,7 +581,7 @@ rand = "&gt;=0.6"  # note: open requirements such as this are discouraged
 <p>[!NOTE] Cargo log targets and levels may change over time.</p>
 </blockquote>
 <h3 id="semver-breaking-patch-release-breaks-the-build"><a class="header" href="#semver-breaking-patch-release-breaks-the-build">SemVer-breaking patch release breaks the build</a></h3>
-<p>Sometimes a project may inadvertently publish a point release with a SemVer-breaking change. When users update with <code>cargo update</code>, they will pick up this new release, and then their build may break. In this situation, it is recommended that the project should <a href="publishing.html#cargo-yank">yank</a> the release, and either remove the SemVer-breaking change, or publish it as a new SemVer-major version increase.</p>
+<p>Sometimes a project may inadvertently publish a point release with a SemVer-breaking change. When users update with <code>cargo update</code>, they will pick up this new release, and then their build may break. In this situation, it is recommended that the project should publish a new point release without the SemVer-breaking change and then <a href="publishing.html#cargo-yank">yank</a> the broken release. The SemVer-breaking change can be published again as a new SemVer-major version increase. A yank alone is not enough: projects with the broken release in <code>Cargo.lock</code> stay on it after <code>cargo update</code> until a newer compatible release is available.</p>
 <p>If the change happened in a third-party project, if possible try to (politely!) work with the project to resolve the issue.</p>
 <p>While waiting for the release to be yanked, some workarounds depend on the circumstances:</p>
 <ul>
